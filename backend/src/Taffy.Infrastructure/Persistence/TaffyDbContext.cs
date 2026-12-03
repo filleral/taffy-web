@@ -23,13 +23,18 @@ public sealed class TaffyDbContext(DbContextOptions<TaffyDbContext> options, ICl
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TaffyDbContext).Assembly);
 
         // Concurrencia optimista según el motor: SQL Server usa rowversion; PostgreSQL usa la columna de sistema xmin.
-        if (Database.IsNpgsql())
+        var isPostgres = Database.IsNpgsql();
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType)).ToList())
         {
-            foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType)).ToList())
+            var entity = modelBuilder.Entity(type.ClrType);
+            if (isPostgres)
             {
-                var entity = modelBuilder.Entity(type.ClrType);
                 entity.Ignore(nameof(AuditableEntity.RowVersion));
                 entity.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            }
+            else
+            {
+                entity.Property(nameof(AuditableEntity.RowVersion)).IsRowVersion();
             }
         }
     }

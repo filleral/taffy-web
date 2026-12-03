@@ -11,7 +11,7 @@ internal static class AuditableConfig
     {
         // Los Id se generan en el dominio (Guid v7): EF no debe tratarlos como generados por la BD.
         b.Property(x => x.Id).ValueGeneratedNever();
-        b.Property(x => x.RowVersion).IsRowVersion();
+        // La concurrencia (RowVersion o xmin) se configura en TaffyDbContext según el motor.
     }
 }
 

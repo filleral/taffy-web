@@ -69,7 +69,7 @@ jobs:
       - run: dotnet build src/Taffy.Api/Taffy.Api.csproj -c Release
       - name: Arrancar la API
         run: |
-          nohup dotnet run --project src/Taffy.Api -c Release --no-build > api.log 2>&1 &
+          nohup dotnet run --project src/Taffy.Api -c Release --no-build --no-launch-profile > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5080/health && break; sleep 2; done
           curl -sf http://127.0.0.1:5080/health || (cat api.log; exit 1)
       - name: Flujo completo
