@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taffy.Application.Abstractions.Persistence;
 using Taffy.Application.Abstractions.Security;
 using Taffy.Application.Abstractions.Services;
+using Taffy.Application.Features.Orders;
 using Taffy.Infrastructure.Payments;
 using Taffy.Infrastructure.Persistence;
 using Taffy.Infrastructure.Persistence.Repositories;
@@ -47,6 +48,11 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessSettings>(sp => sp.GetRequiredService<BusinessSettings>());
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // ---------- Zona de domicilios (solo Facatativá) ----------
+        var zone = configuration.GetSection(DeliveryZoneOptions.Section).Get<DeliveryZoneOptions>() ?? new DeliveryZoneOptions();
+        services.AddSingleton<IDeliveryZone>(new DeliveryZonePolicy(
+            new DeliveryZoneSettings(zone.City, zone.CenterLatitude, zone.CenterLongitude, zone.RadiusKm, zone.BlockedPlaces)));
 
         // ---------- Pagos (Mercado Pago) ----------
         services.AddOptions<MercadoPagoOptions>().Bind(configuration.GetSection(MercadoPagoOptions.Section));

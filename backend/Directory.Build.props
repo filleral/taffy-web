@@ -11,6 +11,6 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- CA1848/CA1873 (LoggerMessage) y CA2007 (ConfigureAwait) no aportan en ASP.NET Core -->
-    <NoWarn>$(NoWarn);CA1848;CA1873;CA2007;CA1711;CA1716;CA1062;CA1000;CA2225;CA1515</NoWarn>
+    <NoWarn>$(NoWarn);CA1848;CA1873;CA2007;CA1711;CA1716;CA1062;CA1000;CA2225;CA1515;CA1819</NoWarn>
   </PropertyGroup>
 </Project>

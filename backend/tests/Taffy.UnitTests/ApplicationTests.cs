@@ -67,6 +67,33 @@ public class PaymentFeeTests
         Assert.Equal(0, Taffy.Application.Features.Orders.PaymentFeeCalculator.Calculate(24000, new Settings(pass: false)));
 }
 
+public class DeliveryZoneTests
+{
+    private static readonly Taffy.Application.Features.Orders.DeliveryZonePolicy Zone = new(
+        new Taffy.Application.Features.Orders.DeliveryZoneSettings("Facatativá", 4.81367, -74.35453, 5,
+            ["Madrid", "Mosquera", "Funza", "El Rosal", "Bogotá D.C."]));
+
+    [Fact]
+    public void Acepta_direccion_en_Facatativa() =>
+        Assert.True(Zone.Accepts("Cra. 15 # 4C-23", "El Bosque", "por la malla del batallón", null, null));
+
+    [Theory]
+    [InlineData("Calle 5 # 3-20, Madrid", "Centro")]
+    [InlineData("Cra 7 #10-11", "Mosquera centro")]
+    [InlineData("Av. 19 # 100-20", "Bogotá D.C.")]
+    [InlineData("Calle 1", "el rosal")]
+    public void Rechaza_otros_municipios(string address, string neighborhood) =>
+        Assert.False(Zone.Accepts(address, neighborhood, null, null, null));
+
+    [Fact]
+    public void Ubicacion_dentro_del_radio_se_acepta() =>
+        Assert.True(Zone.Accepts("Cra. 15 # 4C-23", "El Bosque", null, 4.8100, -74.3540));
+
+    [Fact]
+    public void Ubicacion_en_Madrid_se_rechaza_aunque_la_direccion_no_lo_diga() =>
+        Assert.False(Zone.Accepts("Calle 7 # 5-10", "Centro", null, 4.7327, -74.2640));
+}
+
 public class SenderTests
 {
     private sealed class FakeProvider(object? validators, object? handler) : IServiceProvider

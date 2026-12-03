@@ -56,6 +56,12 @@ public sealed class Order : AuditableEntity
     public string? PaymentReference { get; private set; }
     public DateTimeOffset? PaidAt { get; private set; }
     public string? Address { get; private set; }
+
+    /// <summary>Barrio de entrega (los domicilios solo se hacen dentro de Facatativá).</summary>
+    public string? Neighborhood { get; private set; }
+    public string? AddressReference { get; private set; }
+    public double? DeliveryLatitude { get; private set; }
+    public double? DeliveryLongitude { get; private set; }
     public string? Notes { get; private set; }
     public decimal DeliveryFee { get; private set; }
 
@@ -110,6 +116,19 @@ public sealed class Order : AuditableEntity
 
         Recalculate();
         return Result.Success();
+    }
+
+    public void SetDeliveryLocation(string neighborhood, string? reference, double? latitude, double? longitude)
+    {
+        if (DeliveryType != DeliveryType.Delivery)
+        {
+            return;
+        }
+
+        Neighborhood = neighborhood.Trim();
+        AddressReference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim();
+        DeliveryLatitude = latitude;
+        DeliveryLongitude = longitude;
     }
 
     /// <summary>Base sobre la que se calcula la comisión: productos + domicilio.</summary>

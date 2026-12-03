@@ -106,6 +106,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Ignore(x => x.AwaitingOnlinePayment);
         b.Ignore(x => x.AmountBeforePaymentFee);
         b.Property(x => x.Address).HasMaxLength(250);
+        b.Property(x => x.Neighborhood).HasMaxLength(80);
+        b.Property(x => x.AddressReference).HasMaxLength(200);
         b.Property(x => x.Notes).HasMaxLength(500);
         b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);

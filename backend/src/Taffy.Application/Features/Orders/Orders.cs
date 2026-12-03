@@ -21,6 +21,8 @@ public sealed record OrderDto(
     string PaymentMethod,
     string PaymentStatus,
     string? Address,
+    string? Neighborhood,
+    string? AddressReference,
     string? Notes,
     decimal Subtotal,
     decimal DeliveryFee,
@@ -39,7 +41,7 @@ internal static class OrderMapping
 {
     public static OrderDto ToDto(this Order o, bool includeContact = true) => new(
         o.Id, o.Number, o.TrackingCode, o.Status.ToString(), o.DeliveryType.ToString(), o.PaymentMethod.ToString(),
-        o.PaymentStatus.ToString(), o.Address, o.Notes, o.Subtotal, o.DeliveryFee, o.PaymentFee, o.Total, o.CreatedAt,
+        o.PaymentStatus.ToString(), o.Address, o.Neighborhood, o.AddressReference, o.Notes, o.Subtotal, o.DeliveryFee, o.PaymentFee, o.Total, o.CreatedAt,
         o.User?.FullName ?? o.GuestName,
         includeContact ? o.User?.Phone ?? o.GuestPhone : null,
         o.IsGuest,
@@ -58,7 +60,11 @@ public sealed record CreateOrderCommand(
     PaymentMethod PaymentMethod,
     string? Address,
     string? Notes,
-    GuestRequest? Guest = null) : ICommand<CreateOrderResult>;
+    GuestRequest? Guest = null,
+    string? Neighborhood = null,
+    string? AddressReference = null,
+    double? Latitude = null,
+    double? Longitude = null) : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderValidator : IValidator<CreateOrderCommand>
 {
@@ -87,6 +93,18 @@ internal sealed class CreateOrderValidator : IValidator<CreateOrderCommand>
 
         foreach (var e in Rules.MaxLength(r.Address, "address", 250)) { yield return e; }
         foreach (var e in Rules.MaxLength(r.Notes, "notes", 500)) { yield return e; }
+        foreach (var e in Rules.MaxLength(r.Neighborhood, "neighborhood", 80)) { yield return e; }
+        foreach (var e in Rules.MaxLength(r.AddressReference, "addressReference", 200)) { yield return e; }
+
+        if (r.DeliveryType == DeliveryType.Delivery && string.IsNullOrWhiteSpace(r.Neighborhood))
+        {
+            yield return DomainErrors.Order.NeighborhoodRequired;
+        }
+
+        if (r.Latitude is < -90 or > 90 || r.Longitude is < -180 or > 180 || (r.Latitude is null) != (r.Longitude is null))
+        {
+            yield return Error.Validation("location", "Ubicación inválida.");
+        }
 
         if (r.Guest is not null)
         {
@@ -110,10 +128,19 @@ internal sealed class CreateOrderHandler(
     IPaymentGateway gateway,
     ITrackingCodeGenerator codes,
     IUserRepository users,
+    IDeliveryZone zone,
     IUnitOfWork uow) : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
     public async Task<Result<CreateOrderResult>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
+        // Domicilios solo dentro de la zona de cobertura (Facatativá).
+        if (request.DeliveryType == DeliveryType.Delivery &&
+            !zone.Accepts(request.Address ?? string.Empty, request.Neighborhood ?? string.Empty, request.AddressReference,
+                request.Latitude, request.Longitude))
+        {
+            return DomainErrors.Order.OutsideDeliveryZone;
+        }
+
         if (request.PaymentMethod == PaymentMethod.Online && !payments.OnlineEnabled)
         {
             return DomainErrors.Payment.Disabled;
@@ -139,6 +166,8 @@ internal sealed class CreateOrderHandler(
         }
 
         var order = created.Value;
+        order.SetDeliveryLocation(request.Neighborhood ?? string.Empty, request.AddressReference, request.Latitude, request.Longitude);
+
         foreach (var item in request.Items)
         {
             var added = order.AddItem(catalog[item.ProductId], item.Quantity);

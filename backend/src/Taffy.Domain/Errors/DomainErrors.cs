@@ -55,6 +55,9 @@ public static class DomainErrors
         public static readonly Error AddressRequired = Error.Validation("Order.AddressRequired", "La dirección es obligatoria para domicilio.");
         public static readonly Error InvalidTransition = Error.Conflict("Order.InvalidTransition", "No se puede cambiar el pedido a ese estado.");
         public static readonly Error CannotCancel = Error.Conflict("Order.CannotCancel", "Este pedido ya no se puede cancelar.");
+        public static readonly Error OutsideDeliveryZone = Error.Validation("Order.OutsideDeliveryZone",
+            "Solo hacemos domicilios dentro de Facatativá. Si estás en otro municipio, puedes recoger tu pedido en el local.");
+        public static readonly Error NeighborhoodRequired = Error.Validation("Order.NeighborhoodRequired", "Escribe el barrio de entrega.");
         public static readonly Error GuestContactRequired = Error.Validation("Order.GuestContactRequired", "Escribe tu nombre y celular para hacer el pedido.");
         public static readonly Error PaymentPending = Error.Conflict("Order.PaymentPending", "El pago en línea aún no está aprobado.");
         public static readonly Error NotOnlinePayment = Error.Conflict("Order.NotOnlinePayment", "Este pedido no es de pago en línea.");

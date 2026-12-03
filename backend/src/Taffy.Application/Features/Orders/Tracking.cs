@@ -210,3 +210,17 @@ internal sealed class QuoteOrderHandler(IProductRepository products, IBusinessSe
         return new QuoteDto(subtotal, delivery, fee, subtotal + delivery + fee, subtotal + delivery);
     }
 }
+
+// ---------- Zona de domicilios (para que la web avise ANTES de pedir) ----------
+
+public sealed record DeliveryZoneDto(string City, double CenterLatitude, double CenterLongitude, double RadiusKm, decimal DeliveryFee);
+
+public sealed record GetDeliveryZoneQuery : IQuery<DeliveryZoneDto>;
+
+internal sealed class GetDeliveryZoneHandler(IDeliveryZone zone, IBusinessSettings business)
+    : IRequestHandler<GetDeliveryZoneQuery, DeliveryZoneDto>
+{
+    public Task<Result<DeliveryZoneDto>> Handle(GetDeliveryZoneQuery request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<DeliveryZoneDto>>(
+            new DeliveryZoneDto(zone.City, zone.CenterLatitude, zone.CenterLongitude, zone.RadiusKm, business.DeliveryFee));
+}

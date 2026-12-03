@@ -10,6 +10,10 @@ internal static class PaymentEndpoints
 {
     public static void MapPaymentEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/delivery/zone", async (ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetDeliveryZoneQuery(), ct)).ToHttp())
+            .WithTags("Domicilios").AllowAnonymous();
+
         var group = app.MapGroup("/api/payments").WithTags("Pagos").AllowAnonymous();
 
         // Tarifas vigentes para mostrar la comisión ANTES de que el cliente confirme (requisito de información previa).
