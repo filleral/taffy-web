@@ -37,6 +37,75 @@ jobs:
       - name: Paquetes vulnerables
         run: dotnet list Taffy.slnx package --vulnerable --include-transitive
 
+  smoke:
+    name: Prueba de humo con PostgreSQL (como Neon)
+    runs-on: ubuntu-latest
+    needs: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: taffy
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://127.0.0.1:5080
+      Database__Provider: Postgres
+      ConnectionStrings__Taffy: postgresql://postgres:postgres@localhost:5432/taffy
+      Jwt__SigningKey: ci-only-signing-key-0123456789-abcdefghijklmnop
+      Seed__AdminEmail: admin@taffy.test
+      Seed__AdminPassword: AdminTaffy2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet build src/Taffy.Api/Taffy.Api.csproj -c Release
+      - name: Arrancar la API
+        run: |
+          nohup dotnet run --project src/Taffy.Api -c Release --no-build > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5080/health && break; sleep 2; done
+          curl -sf http://127.0.0.1:5080/health || (cat api.log; exit 1)
+      - name: Flujo completo
+        run: |
+          set -e
+          API=http://127.0.0.1:5080
+          MENU=$(curl -sf $API/api/menu)
+          PID=$(echo "$MENU" | jq -r '.categories[0].products[0].id')
+          echo "Productos en el menú: $(echo "$MENU" | jq '[.categories[].products[]] | length')"
+
+          # Pedido como invitado (sin cuenta) con domicilio en Facatativá
+          ORDER=$(curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":2}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Cra 15 # 4C-23\",\"neighborhood\":\"El Bosque\",\"notes\":null,\"guest\":{\"name\":\"Prueba CI\",\"phone\":\"3001234567\",\"email\":null}}")
+          CODE=$(echo "$ORDER" | jq -r '.order.trackingCode'); NUM=$(echo "$ORDER" | jq -r '.order.number')
+          echo "Pedido #$NUM total $(echo "$ORDER" | jq '.order.total')"
+          test "$NUM" -ge 1001
+          curl -sf $API/api/orders/track/$CODE | jq -e '.status == "Pending"'
+
+          # Domicilio fuera de Facatativá: debe rechazarse
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":1}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Calle 5, Madrid\",\"neighborhood\":\"Centro\",\"notes\":null,\"guest\":{\"name\":\"X\",\"phone\":\"3001234567\",\"email\":null}}")" = "400"
+
+          # Mass assignment: registrarse enviando role=Admin debe fallar
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/register -H 'Content-Type: application/json' -d '{"fullName":"Hacker","email":"h@x.com","phone":null,"password":"Hacker12345","role":"Admin"}')" = "400"
+
+          # Admin: login por su portal, ver pedidos y avanzar el estado (concurrencia xmin)
+          TOKEN=$(curl -sf -X POST $API/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"AdminTaffy2026"}' | jq -r '.accessToken')
+          OID=$(curl -sf $API/api/admin/orders -H "Authorization: Bearer $TOKEN" | jq -r '.items[0].id')
+          curl -sf -X PATCH $API/api/admin/orders/$OID/status -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"Preparing"}' | jq -e '.status == "Preparing"'
+          curl -sf $API/api/admin/dashboard -H "Authorization: Bearer $TOKEN" | jq '{salesToday, ordersToday}'
+
+          # El admin no entra por el login de clientes, y un cliente no ve el panel
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"AdminTaffy2026"}')" = "403"
+          test "$(curl -s -o /dev/null -w '%{http_code}' $API/api/admin/orders)" = "401"
+          echo "OK: flujo completo en PostgreSQL"
+      - if: failure()
+        run: cat api.log
+
   docker:
     name: Imagen Docker de la API (Render)
     runs-on: ubuntu-latest
