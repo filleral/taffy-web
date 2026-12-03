@@ -159,3 +159,21 @@ Si el frontend y la API quedan en **dominios distintos**, cambia `AuthCookie__Sa
 - Inventario y recetas conectados a cada venta (como en la hoja Caja TAFFY).
 - Cierre de caja diario y reportes exportables.
 - Pruebas de integración con Testcontainers.
+
+## Gestión de la tienda (reemplaza el Excel «Caja TAFFY»)
+
+Panel → **Tienda**: panel con KPIs y proyección, caja rápida (ventas del local), cierre de caja, fiados,
+compras, insumos e inventario (se descuenta con cada venta según la receta), lista por comprar,
+recetas y costos (precio recomendado por margen), saldos de cuentas y metas/inversión.
+Los pedidos web marcados como **Entregado** entran solos a la caja.
+
+**Importar el Excel (una sola vez):** en Google Sheets → Archivo → Descargar → .xlsx, y en
+Panel → Tienda → Importar Excel. El archivo se lee en el navegador y va directo a la API:
+los datos del negocio nunca se guardan en este repositorio.
+
+**Esquema de base de datos:** mientras no haya migraciones, al arrancar se crean solas las tablas
+nuevas en una base existente (`SchemaSync`, solo PostgreSQL). Regla: las funcionalidades nuevas
+van en tablas nuevas; no agregar columnas a tablas existentes sin migración.
+
+**Fotos de los platos:** Panel → Menú y fotos → editar plato. Hasta 6 por plato, se comprimen a
+WEBP en el navegador y se guardan en la base (Render gratis no tiene disco).
