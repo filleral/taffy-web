@@ -1,3 +1,5 @@
+import { environment } from '../../environments/environment';
+
 /** Datos del negocio en un solo lugar (si cambian, se editan aquí). */
 export const BRAND = {
   name: 'Comidas Taffy',
@@ -33,7 +35,14 @@ const PHOTOS: [RegExp, string][] = [
   [/^dorilocos/, '/img/dorilocos.webp'],
 ];
 
-export function photoFor(slug: string, imageUrl: string | null): string | null {
+/** URL pública de una foto subida desde el panel. */
+export function imageSrc(id: string): string {
+  return `${environment.apiUrl}/api/images/${id}`;
+}
+
+/** Foto a mostrar: 1) foto subida, 2) URL definida en el plato, 3) foto de la marca por slug. */
+export function photoFor(slug: string, imageUrl: string | null, images?: readonly string[] | null): string | null {
+  if (images?.length) return imageSrc(images[0]);
   if (imageUrl) return imageUrl;
   return PHOTOS.find(([re]) => re.test(slug))?.[1] ?? null;
 }

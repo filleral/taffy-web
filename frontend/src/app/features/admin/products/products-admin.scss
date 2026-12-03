@@ -131,3 +131,11 @@ h2 { font-size: 2rem; margin-bottom: 0.3rem; }
   .row2 { grid-template-columns: 1fr; }
   .tabs { width: 100%; button { flex: 1; justify-content: center; } }
 }
+
+.linkish {
+  margin-left: .3rem; padding: .05rem .45rem; border: 1px dashed var(--cocoa-soft); border-radius: 999px;
+  background: none; font-size: .7rem; font-weight: 700; color: var(--cocoa-soft); cursor: pointer;
+}
+.linkish:hover { border-color: var(--brand); color: var(--brand); }
+.more summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--cocoa-soft); }
+.more .field { margin-top: .6rem; }

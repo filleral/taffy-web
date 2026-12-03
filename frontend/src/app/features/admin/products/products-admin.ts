@@ -6,13 +6,14 @@ import { CATEGORY_ICONS, Category, Product, UpsertProduct } from '../../../core/
 import { ToastService } from '../../../core/ui/toast.service';
 import { FoodIcon } from '../../../shared/food-icon';
 import { MoneyPipe } from '../../../shared/money.pipe';
+import { PhotoManager } from './photo-manager';
 
 type Tab = 'platos' | 'categorias';
 
 /** Administración completa del menú: platos, precios, inventario y categorías. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, ReactiveFormsModule, FoodIcon],
+  imports: [MoneyPipe, ReactiveFormsModule, FoodIcon, PhotoManager],
   templateUrl: './products-admin.html',
   styleUrls: ['../admin.scss', './products-admin.scss'],
 })
@@ -102,6 +103,14 @@ export default class ProductsAdmin {
 
   protected close(): void {
     this.editing.set(undefined);
+  }
+
+  /** Las fotos se guardan al instante (no esperan al botón Guardar). */
+  protected photosChanged(p: Product, images: string[]): void {
+    const updated = { ...p, images };
+    this.editing.set(updated);
+    this.products.update((list) => list.map((x) => (x.id === p.id ? updated : x)));
+    this.menu.load(true);
   }
 
   protected save(): void {

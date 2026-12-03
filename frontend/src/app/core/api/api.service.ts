@@ -120,6 +120,22 @@ export class ApiService {
     return this.http.delete<void>(`${this.base}/admin/categories/${encodeURIComponent(id)}`);
   }
 
+  // ---------- Fotos de los platos ----------
+  uploadImage(productId: string, file: Blob, name = 'foto.webp'): Observable<{ id: string; sortOrder: number; sizeBytes: number }> {
+    const form = new FormData();
+    form.append('file', file, name);
+    return this.http.post<{ id: string; sortOrder: number; sizeBytes: number }>(
+      `${this.base}/admin/products/${encodeURIComponent(productId)}/images`, form);
+  }
+
+  deleteImage(productId: string, imageId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/admin/products/${encodeURIComponent(productId)}/images/${encodeURIComponent(imageId)}`);
+  }
+
+  setMainImage(productId: string, imageId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/admin/products/${encodeURIComponent(productId)}/images/${encodeURIComponent(imageId)}/main`, {});
+  }
+
   setAvailability(id: string, isAvailable: boolean): Observable<void> {
     return this.http.patch<void>(`${this.base}/admin/products/${encodeURIComponent(id)}/availability`, { isAvailable });
   }

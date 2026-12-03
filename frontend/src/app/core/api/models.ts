@@ -35,6 +35,8 @@ export interface Product {
   sortOrder: number;
   /** null = sin límite de inventario */
   stock: number | null;
+  /** Fotos subidas desde el panel (ids); la primera es la principal. */
+  images?: string[];
 }
 
 export interface Category {

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Product } from '../core/api/models';
-import { photoFor } from '../core/brand';
+import { imageSrc, photoFor } from '../core/brand';
 import { CartService } from '../core/cart/cart.service';
 import { FoodIcon } from './food-icon';
 import { MoneyPipe } from './money.pipe';
@@ -15,13 +15,20 @@ import { MoneyPipe } from './money.pipe';
       @if (product().badge) {
         <span class="badge">{{ product().badge }}</span>
       }
-      <div class="art">
-        @if (photo(); as src) {
-          <img [src]="src" [alt]="product().name" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-        } @else {
-          <app-food-icon [name]="icon()" [size]="variant() === 'featured' ? 92 : 56" />
-        }
-      </div>
+      @if (gallery().length) {
+        <button class="art zoom" type="button" (click)="openGallery(0)" [attr.aria-label]="'Ver fotos de ' + product().name">
+          <img [src]="photo()" [alt]="product().name" loading="lazy" decoding="async">
+          @if (gallery().length > 1) { <span class="count">📷 {{ gallery().length }}</span> }
+        </button>
+      } @else {
+        <div class="art">
+          @if (photo(); as src) {
+            <img [src]="src" [alt]="product().name" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+          } @else {
+            <app-food-icon [name]="icon()" [size]="variant() === 'featured' ? 92 : 56" />
+          }
+        </div>
+      }
       <div class="body">
         @if (left() !== null && left()! <= 5) {
           <p class="left">🔥 ¡Quedan {{ left() }}!</p>
@@ -47,6 +54,27 @@ import { MoneyPipe } from './money.pipe';
         }
       </div>
     </article>
+    @if (viewing() !== null) {
+      <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="'Fotos de ' + product().name"
+           (click)="viewing.set(null)" (keydown.escape)="viewing.set(null)" tabindex="-1">
+        <figure (click)="$event.stopPropagation()">
+          <img [src]="gallery()[viewing()!]" [alt]="product().name + ' foto ' + (viewing()! + 1)">
+          <figcaption>
+            <strong>{{ product().name }}</strong> · {{ product().price | money }}
+          </figcaption>
+          @if (gallery().length > 1) {
+            <div class="thumbs">
+              @for (src of gallery(); track src; let i = $index) {
+                <button type="button" [class.on]="i === viewing()" (click)="viewing.set(i)" [attr.aria-label]="'Foto ' + (i + 1)">
+                  <img [src]="src" alt="">
+                </button>
+              }
+            </div>
+          }
+          <button class="close" type="button" (click)="viewing.set(null)" aria-label="Cerrar">✕</button>
+        </figure>
+      </div>
+    }
   `,
   styles: `
     :host { display: block; }
@@ -68,6 +96,30 @@ import { MoneyPipe } from './money.pipe';
       background: var(--blush) var(--checker-soft); border: 2px solid var(--cocoa); overflow: hidden;
     }
     .art img { width: 100%; height: 100%; object-fit: cover; }
+    .zoom { position: relative; padding: 0; cursor: zoom-in; width: 100%; }
+    .count {
+      position: absolute; bottom: 8px; right: 8px; padding: .2rem .55rem; border-radius: 999px;
+      background: var(--cocoa); color: var(--cream); font-family: var(--font-mono); font-size: .72rem; font-weight: 700;
+    }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem;
+      background: rgba(43, 20, 12, .82); backdrop-filter: blur(4px); animation: fade .2s;
+    }
+    .lightbox figure {
+      position: relative; width: min(760px, 100%); max-height: 92dvh; display: grid; gap: .7rem; padding: .8rem;
+      background: var(--cream); border: 2px solid var(--cocoa); border-radius: var(--radius); box-shadow: var(--shadow-hard-lg);
+    }
+    .lightbox figure > img { width: 100%; max-height: 68dvh; object-fit: contain; border-radius: 12px; background: var(--blush); }
+    figcaption { font-size: 1rem; }
+    .thumbs { display: flex; gap: .5rem; overflow-x: auto; }
+    .thumbs button { flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; background: none; }
+    .thumbs button.on { border-color: var(--brand); }
+    .thumbs img { width: 100%; height: 100%; object-fit: cover; }
+    .close {
+      position: absolute; top: -14px; right: -14px; width: 40px; height: 40px; border-radius: 50%;
+      border: 2px solid var(--cocoa); background: var(--sun); font-weight: 800; cursor: pointer;
+    }
+    @keyframes fade { from { opacity: 0; } }
     .tag-card:hover app-food-icon { animation: wobble .6s var(--ease); }
     h3 { font-size: 1.3rem; line-height: 1.1; font-weight: 600; }
     .desc { margin-top: .35rem; font-size: .9rem; color: var(--cocoa-soft); line-height: 1.35; }
@@ -121,5 +173,13 @@ export class ProductCard {
   protected readonly left = computed(() => this.product().stock);
   protected readonly maxed = computed(() => this.left() !== null && this.qty() >= this.left()!);
 
-  protected readonly photo = computed(() => photoFor(this.product().slug, this.product().imageUrl));
+  protected readonly photo = computed(() => photoFor(this.product().slug, this.product().imageUrl, this.product().images));
+  protected readonly gallery = computed(() => (this.product().images ?? []).map(imageSrc));
+  protected readonly viewing = signal<number | null>(null);
+
+  protected openGallery(index: number): void {
+    this.viewing.set(index);
+    // Lleva el foco al visor para que Escape lo cierre.
+    queueMicrotask(() => (document.querySelector('.lightbox') as HTMLElement | null)?.focus());
+  }
 }

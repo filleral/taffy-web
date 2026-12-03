@@ -39,10 +39,11 @@ internal sealed class SupplyRepository(TaffyDbContext db) : ISupplyRepository
     public async Task<IReadOnlyList<Supply>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         ids.Count == 0 ? [] : await db.Supplies.Where(s => ids.Contains(s.Id)).ToListAsync(ct);
 
-    public Task<bool> NameExistsAsync(string name, Guid? excludeId, CancellationToken ct)
+    public async Task<bool> NameExistsAsync(string name, Guid? excludeId, CancellationToken ct)
     {
-        var upper = name.ToUpperInvariant();
-        return db.Supplies.AnyAsync(s => !s.IsDeleted && s.Name.ToUpper() == upper && (excludeId == null || s.Id != excludeId), ct);
+        // Pocos insumos: se compara en memoria, sin depender de la intercalación del motor.
+        var names = await db.Supplies.Where(s => !s.IsDeleted && (excludeId == null || s.Id != excludeId)).Select(s => s.Name).ToListAsync(ct);
+        return names.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
     }
 
     public void Add(Supply supply) => db.Supplies.Add(supply);

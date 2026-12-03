@@ -51,6 +51,11 @@
               <b>{{ p.name }}</b>
               @if (p.isFeatured) { <span class="star" title="Destacado en el inicio">★</span> }
               @if (p.badge) { <span class="tag mini">{{ p.badge }}</span> }
+              @if (p.images?.length) {
+                <span class="tag mini" title="Fotos subidas">📷 {{ p.images!.length }}</span>
+              } @else {
+                <button type="button" class="linkish" (click)="edit(p)" title="Sube fotos para que el cliente vea el plato">+ foto</button>
+              }
               @if (p.description) { <div class="desc">{{ p.description }}</div> }
             </td>
             <td data-label="Categoría">{{ p.categoryName }}</td>
@@ -148,10 +153,18 @@
         }
       </fieldset>
 
-      <div class="field">
-        <label for="pf-img">URL de imagen (https, opcional)</label>
-        <input id="pf-img" type="url" formControlName="imageUrl" maxlength="500" placeholder="https://…">
-      </div>
+      @if (editing(); as p) {
+        <app-photo-manager [productId]="p.id" [images]="p.images ?? []" (changed)="photosChanged(p, $event)" />
+      } @else {
+        <app-photo-manager />
+      }
+      <details class="more">
+        <summary>Usar una foto de internet (URL)</summary>
+        <div class="field">
+          <label for="pf-img">URL de imagen (https). Las fotos subidas tienen prioridad.</label>
+          <input id="pf-img" type="url" formControlName="imageUrl" maxlength="500" placeholder="https://…">
+        </div>
+      </details>
       <div class="row2">
         <div class="field">
           <label for="pf-badge">Etiqueta</label>
