@@ -166,6 +166,33 @@ public class UserTests
         Assert.True(other.IsActive(now));
     }
 
+    [Theory]
+    [InlineData("@Comidas_Taffy ", "comidas_taffy")]
+    [InlineData("ana.perez", "ana.perez")]
+    [InlineData("con espacio", null)]
+    [InlineData(".punto", null)]
+    [InlineData("https://instagram.com/x", null)]
+    public void Normaliza_usuarios_de_instagram(string input, string? expected) =>
+        Assert.Equal(expected, User.NormalizeInstagram(input));
+
+    [Fact]
+    public void Tarjeta_de_sellos_solo_se_activa_tras_verificar_instagram()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var user = new User("Ana", "ana@mail.com", null, "hash", UserRole.Customer);
+
+        Assert.Equal(LoyaltyStatus.Inactive, user.LoyaltyStatus);
+        Assert.Equal(DomainErrors.Loyalty.NoRequest, user.ApproveLoyalty(now).Error);
+
+        Assert.True(user.RequestLoyalty("@ana_perez").IsSuccess);
+        Assert.Equal(LoyaltyStatus.PendingVerification, user.LoyaltyStatus);
+        Assert.Null(user.LoyaltyActivatedAt);
+
+        Assert.True(user.ApproveLoyalty(now).IsSuccess);
+        Assert.Equal(LoyaltyStatus.Active, user.LoyaltyStatus);
+        Assert.Equal(now, user.LoyaltyActivatedAt);
+    }
+
     [Fact]
     public void Cambiar_contrasena_rota_el_security_stamp()
     {

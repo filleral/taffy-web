@@ -28,6 +28,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
         b.Property(x => x.SecurityStamp).HasMaxLength(64).IsRequired();
         b.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.InstagramHandle).HasMaxLength(30);
+        b.Property(x => x.LoyaltyStatus).HasConversion<string>().HasMaxLength(24);
+        b.HasIndex(x => x.LoyaltyStatus);
 
         b.HasMany(x => x.RefreshTokens).WithOne().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.RefreshTokens).UsePropertyAccessMode(PropertyAccessMode.Field);

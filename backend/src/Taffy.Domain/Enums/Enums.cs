@@ -35,6 +35,15 @@ public enum PaymentStatus
     Refunded = 4,
 }
 
+/// <summary>Estado de la tarjeta de sellos: se activa solo cuando el cliente sigue a @comidas_taffy en Instagram.</summary>
+public enum LoyaltyStatus
+{
+    Inactive = 0,
+    PendingVerification = 1,
+    Active = 2,
+    Rejected = 3,
+}
+
 /// <summary>Puerta de entrada del login: clientes y administradores entran por lugares distintos.</summary>
 public enum LoginPortal
 {

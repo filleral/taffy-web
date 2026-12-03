@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { ApiService, problemMessage } from '../../../core/api/api.service';
-import { AdminUser, Paged, Role } from '../../../core/api/models';
+import { AdminUser, LoyaltyStatus, Paged, Role } from '../../../core/api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/ui/toast.service';
 
@@ -19,19 +19,36 @@ import { ToastService } from '../../../core/ui/toast.service';
     </div>
 
     <div class="toolbar">
-      <input class="search" type="search" placeholder="Buscar por nombre, correo o celular…" maxlength="100"
+      <input class="search" type="search" placeholder="Buscar por nombre, correo, celular o Instagram…" maxlength="100"
         (input)="search$.next($any($event.target).value)">
+      <button type="button" class="btn btn-sm" [class.btn-brand]="pendingOnly()" [class.btn-cream]="!pendingOnly()" (click)="togglePending()">
+        📸 Por verificar en Instagram
+      </button>
     </div>
 
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Rol</th><th>Activo</th><th>Último ingreso</th></tr></thead>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Instagram · Sellos</th><th>Rol</th><th>Activo</th><th>Último ingreso</th></tr></thead>
         <tbody>
           @for (u of page()?.items ?? []; track u.id) {
             <tr [class.off]="!u.isActive">
               <td><b>{{ u.fullName }}</b></td>
               <td>{{ u.email }}</td>
               <td class="num">{{ u.phone ?? '—' }}</td>
+              <td>
+                @if (u.instagram) {
+                  <a class="ig" [href]="'https://www.instagram.com/' + u.instagram" target="_blank" rel="noopener noreferrer">&#64;{{ u.instagram }}</a>
+                } @else { <span class="muted">—</span> }
+                <span class="lstate" [class]="'lstate ' + u.loyaltyStatus">{{ loyaltyLabel[u.loyaltyStatus] }}</span>
+                @if (u.loyaltyStatus === 'PendingVerification' || u.loyaltyStatus === 'Rejected') {
+                  <div class="rev">
+                    <button class="btn btn-sm btn-sun" type="button" (click)="review(u, true)">✓ Sí nos sigue</button>
+                    @if (u.loyaltyStatus === 'PendingVerification') {
+                      <button class="btn btn-sm btn-ghost" type="button" (click)="review(u, false)">✕ Rechazar</button>
+                    }
+                  </div>
+                }
+              </td>
               <td>
                 <select [value]="u.role" (change)="setRole(u, $any($event.target).value)" [disabled]="u.id === me()"
                   [attr.aria-label]="'Rol de ' + u.fullName">
@@ -62,6 +79,13 @@ import { ToastService } from '../../../core/ui/toast.service';
   styleUrls: ['../admin.scss'],
   styles: `
     select { padding: .4rem .6rem; border: 2px solid var(--cocoa); border-radius: 8px; background: #fffdf9; }
+    .ig { color: var(--brand); font-weight: 700; margin-right: .4rem; }
+    .muted { color: var(--cocoa-soft); }
+    .lstate { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 800; background: var(--blush); }
+    .lstate.Active { background: #d8f3e1; color: #1d6b3b; }
+    .lstate.PendingVerification { background: var(--sun-soft); }
+    .lstate.Rejected { background: #ffe3ef; color: var(--brand-deep); }
+    .rev { display: flex; gap: .3rem; margin-top: .4rem; flex-wrap: wrap; }
     .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1.4rem; }
   `,
 })
@@ -74,6 +98,13 @@ export default class UsersAdmin {
   protected readonly page = signal<Paged<AdminUser> | null>(null);
   protected readonly pageNo = signal(1);
   protected readonly search$ = new Subject<string>();
+  protected readonly pendingOnly = signal(false);
+  protected readonly loyaltyLabel: Record<LoyaltyStatus, string> = {
+    Inactive: 'Sin tarjeta',
+    PendingVerification: 'Por verificar',
+    Active: 'Tarjeta activa',
+    Rejected: 'Rechazada',
+  };
   private term = '';
 
   constructor() {
@@ -84,7 +115,7 @@ export default class UsersAdmin {
         switchMap((t) => {
           this.term = t.trim();
           this.pageNo.set(1);
-          return this.api.users(this.term, 1);
+          return this.api.users(this.term, 1, this.pendingOnly());
         }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
@@ -95,7 +126,23 @@ export default class UsersAdmin {
 
   protected go(n: number): void {
     this.pageNo.set(n);
-    this.api.users(this.term, n).subscribe((p) => this.page.set(p));
+    this.api.users(this.term, n, this.pendingOnly()).subscribe((p) => this.page.set(p));
+  }
+
+  protected togglePending(): void {
+    this.pendingOnly.update((v) => !v);
+    this.go(1);
+  }
+
+  /** Antes de aprobar, el admin abre el perfil y confirma que sigue a @comidas_taffy. */
+  protected review(u: AdminUser, approve: boolean): void {
+    this.api.reviewLoyalty(u.id, approve).subscribe({
+      next: () => {
+        this.toast.ok(approve ? `Tarjeta de sellos activada para @${u.instagram}.` : 'Solicitud rechazada.');
+        this.go(this.pageNo());
+      },
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
   }
 
   protected setRole(u: AdminUser, role: Role): void {

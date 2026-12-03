@@ -69,6 +69,14 @@ dotnet user-secrets set "MercadoPago:FrontendUrl" "https://tudominio.com"
 
 Las tarifas (`FeePercent`, `FeeFixed`, `FeeVatPercent`) se cambian en la configuración sin recompilar.
 
+## Tarjeta de sellos (requiere seguir a @comidas_taffy)
+
+1. El cliente, con su cuenta, sigue a [@comidas_taffy](https://www.instagram.com/comidas_taffy) y escribe su usuario de Instagram en **Mis pedidos**.
+2. En el panel, **Usuarios → Por verificar en Instagram**, el admin abre el perfil, confirma que los sigue y pulsa **Sí nos sigue**.
+3. Desde ese momento, cada pedido **entregado** de más de $30.000 suma un sello; con 5 sellos el cliente gana una hamburguesa gratis.
+
+Instagram no permite que otra aplicación consulte si una persona sigue una cuenta, por eso la verificación es manual.
+
 ## Accesos separados
 
 | Quién | Página | Endpoint |

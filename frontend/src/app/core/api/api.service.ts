@@ -88,8 +88,16 @@ export class ApiService {
     return this.http.patch<void>(`${this.base}/admin/products/${encodeURIComponent(id)}/availability`, { isAvailable });
   }
 
-  users(term: string, page = 1): Observable<Paged<AdminUser>> {
-    const params = new HttpParams().set('term', term).set('page', page).set('pageSize', 20);
+  requestLoyalty(instagram: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/orders/loyalty/request`, { instagram });
+  }
+
+  reviewLoyalty(userId: string, approve: boolean): Observable<void> {
+    return this.http.patch<void>(`${this.base}/admin/users/${encodeURIComponent(userId)}/loyalty`, { approve });
+  }
+
+  users(term: string, page = 1, pendingLoyalty = false): Observable<Paged<AdminUser>> {
+    const params = new HttpParams().set('term', term).set('page', page).set('pageSize', 20).set('pendingLoyalty', pendingLoyalty);
     return this.http.get<Paged<AdminUser>>(`${this.base}/admin/users`, { params });
   }
 

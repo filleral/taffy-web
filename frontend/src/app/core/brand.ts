@@ -13,6 +13,7 @@ export const BRAND = {
     { label: '322 335 4885', number: '573223354885' },
     { label: '321 911 4191', number: '573219114191' },
   ],
+  instagram: { handle: 'comidas_taffy', url: 'https://www.instagram.com/comidas_taffy' },
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Cra. 15 # 4C-23, Barrio El Bosque, Facatativá'),
 } as const;
 

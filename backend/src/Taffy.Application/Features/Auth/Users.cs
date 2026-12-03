@@ -11,9 +11,9 @@ namespace Taffy.Application.Features.Auth;
 // Administración de usuarios (solo Admin).
 
 public sealed record AdminUserDto(Guid Id, string FullName, string Email, string? Phone, string Role, bool IsActive,
-    DateTimeOffset CreatedAt, DateTimeOffset? LastLoginAt);
+    DateTimeOffset CreatedAt, DateTimeOffset? LastLoginAt, string? Instagram, string LoyaltyStatus);
 
-public sealed record SearchUsersQuery(string? Term, int Page = 1, int PageSize = 20) : IQuery<PagedResult<AdminUserDto>>;
+public sealed record SearchUsersQuery(string? Term, bool PendingLoyalty = false, int Page = 1, int PageSize = 20) : IQuery<PagedResult<AdminUserDto>>;
 
 internal sealed class SearchUsersValidator : IValidator<SearchUsersQuery>
 {
@@ -25,8 +25,9 @@ internal sealed class SearchUsersHandler(IUserRepository users) : IRequestHandle
 {
     public async Task<Result<PagedResult<AdminUserDto>>> Handle(SearchUsersQuery request, CancellationToken cancellationToken)
     {
-        var page = await users.SearchAsync(request.Term, request.Page, request.PageSize, cancellationToken);
-        return page.Map(u => new AdminUserDto(u.Id, u.FullName, u.Email, u.Phone, u.Role.ToString(), u.IsActive, u.CreatedAt, u.LastLoginAt));
+        var page = await users.SearchAsync(request.Term, request.PendingLoyalty, request.Page, request.PageSize, cancellationToken);
+        return page.Map(u => new AdminUserDto(u.Id, u.FullName, u.Email, u.Phone, u.Role.ToString(), u.IsActive, u.CreatedAt,
+            u.LastLoginAt, u.InstagramHandle, u.LoyaltyStatus.ToString()));
     }
 }
 

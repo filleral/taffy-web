@@ -21,6 +21,12 @@ public static class DomainErrors
             Error.Forbidden("Auth.UserInactive", "La cuenta está desactivada.");
     }
 
+    public static class Loyalty
+    {
+        public static readonly Error InvalidInstagram = Error.Validation("Loyalty.InvalidInstagram", "Escribe un usuario de Instagram válido, por ejemplo @tu_usuario.");
+        public static readonly Error NoRequest = Error.Conflict("Loyalty.NoRequest", "Este cliente aún no ha registrado su Instagram.");
+    }
+
     public static class Payment
     {
         public static readonly Error Disabled = Error.Validation("Payment.Disabled", "El pago en línea no está disponible en este momento.");

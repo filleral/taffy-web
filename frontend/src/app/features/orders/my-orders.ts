@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal }
 import { RouterLink } from '@angular/router';
 import { ApiService, problemMessage } from '../../core/api/api.service';
 import { Loyalty, Order, PAYMENT_LABEL } from '../../core/api/models';
-import { FoodIcon } from '../../shared/food-icon';
+import { LoyaltyCard } from '../../shared/loyalty-card';
 import { ToastService } from '../../core/ui/toast.service';
 import { MoneyPipe } from '../../shared/money.pipe';
 import { StatusTrack } from '../../shared/status-track';
@@ -12,33 +12,14 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, DatePipe, RouterLink, StatusTrack, FoodIcon],
+  imports: [MoneyPipe, DatePipe, RouterLink, StatusTrack, LoyaltyCard],
   template: `
     <section class="wrap page">
       <p class="eyebrow">Tu historial</p>
       <h1>Mis <em class="script">pedidos</em></h1>
 
       @if (loyalty(); as l) {
-        <section class="stamp-card" aria-label="Tarjeta de sellos">
-          <div>
-            <p class="sc-title">Tu tarjeta de <span class="script">sellos</span></p>
-            <p class="sc-sub">
-              @if (l.stamps === 0 && l.rewardsEarned === 0) {
-                Cada pedido entregado de más de {{ l.minimumPurchase | money }} suma un sello.
-              } @else {
-                Te faltan <b>{{ l.stampsPerReward - l.stamps }}</b> para tu hamburguesa gratis.
-              }
-            </p>
-            @if (l.rewardsEarned > 0) {
-              <p class="won">🎉 Has ganado {{ l.rewardsEarned }} hamburguesa(s). Reclámala en el local.</p>
-            }
-          </div>
-          <div class="stamps">
-            @for (i of slots(l.stampsPerReward); track i) {
-              <span class="stamp" [class.on]="i <= l.stamps"><app-food-icon name="burger" [size]="30" /></span>
-            }
-          </div>
-        </section>
+        <app-loyalty-card [loyalty]="l" (changed)="loadLoyalty()" />
       }
 
       @if (loading() && orders().length === 0) {
@@ -101,21 +82,6 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
     footer .btn { margin-left: auto; }
     .right { display: grid; justify-items: end; gap: .3rem; }
     .see { font-size: .82rem; color: var(--brand); font-weight: 700; }
-    .stamp-card {
-      display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-      margin-bottom: 2.5rem; padding: 1.6rem 2rem; border-radius: 26px; background: var(--brand); color: #fff;
-      border: 3px solid var(--cocoa); box-shadow: 8px 8px 0 var(--sun);
-    }
-    .sc-title { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; }
-    .sc-title .script { color: var(--sun); font-size: 1.3em; }
-    .sc-sub { opacity: .95; }
-    .won { margin-top: .5rem; font-weight: 800; color: var(--sun); }
-    .stamps { display: flex; gap: .5rem; }
-    .stamp {
-      display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
-      border: 3px dashed rgba(255,255,255,.7); background: rgba(255,255,255,.12); opacity: .6;
-    }
-    .stamp.on { background: #fff; border: 3px solid var(--cocoa); opacity: 1; transform: rotate(-12deg); }
   `,
 })
 export default class MyOrders {
@@ -129,18 +95,19 @@ export default class MyOrders {
   protected readonly loading = signal(true);
   protected readonly payment = PAYMENT_LABEL;
   protected readonly loyalty = signal<Loyalty | null>(null);
-  protected slots(n: number): number[] {
-    return Array.from({ length: n }, (_, i) => i + 1);
-  }
 
   constructor() {
     this.load();
-    this.api.loyalty().subscribe({ next: (l) => this.loyalty.set(l), error: () => this.loyalty.set(null) });
+    this.loadLoyalty();
     // Actualiza el estado cada 20 s mientras haya pedidos activos.
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible' && this.orders().some((o) => ACTIVE.has(o.status))) this.load();
     }, 20_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected loadLoyalty(): void {
+    this.api.loyalty().subscribe({ next: (l) => this.loyalty.set(l), error: () => this.loyalty.set(null) });
   }
 
   protected cancel(order: Order): void {

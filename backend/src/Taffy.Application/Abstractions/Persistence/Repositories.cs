@@ -17,7 +17,7 @@ public interface IUserRepository
     Task<User?> GetByEmailAsync(string normalizedEmail, CancellationToken ct);
     Task<User?> GetByRefreshTokenHashAsync(string tokenHash, CancellationToken ct);
     Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct);
-    Task<PagedResult<User>> SearchAsync(string? term, int page, int pageSize, CancellationToken ct);
+    Task<PagedResult<User>> SearchAsync(string? term, bool onlyPendingLoyalty, int page, int pageSize, CancellationToken ct);
     void Add(User user);
 }
 
@@ -43,7 +43,7 @@ public interface IOrderRepository
     Task<IReadOnlyList<Order>> GetByUserAsync(Guid userId, CancellationToken ct);
     Task<PagedResult<Order>> SearchAsync(OrderStatus? status, int page, int pageSize, CancellationToken ct);
     Task<int> NextNumberAsync(CancellationToken ct);
-    Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, CancellationToken ct);
+    Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct);
     void Add(Order order);
 }
 

@@ -35,6 +35,7 @@ import { BRAND, whatsappLink } from '../core/brand';
             <p><a [href]="wa(i)" target="_blank" rel="noopener noreferrer">{{ w.label }}</a></p>
           }
           <p class="muted">{{ brand.payments }}</p>
+          <p><a [href]="brand.instagram.url" target="_blank" rel="noopener noreferrer">Instagram &#64;{{ brand.instagram.handle }}</a></p>
         </div>
       </div>
       <div class="wrap legal">

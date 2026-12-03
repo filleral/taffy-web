@@ -139,7 +139,12 @@ export interface Dashboard {
   topProducts: { name: string; units: number; revenue: number }[];
 }
 
+export type LoyaltyStatus = 'Inactive' | 'PendingVerification' | 'Active' | 'Rejected';
+
 export interface Loyalty {
+  status: LoyaltyStatus;
+  instagram: string | null;
+  activatedAt: string | null;
   stamps: number;
   stampsPerReward: number;
   rewardsEarned: number;
@@ -155,6 +160,8 @@ export interface AdminUser {
   isActive: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  instagram: string | null;
+  loyaltyStatus: LoyaltyStatus;
 }
 
 export interface UpsertProduct {

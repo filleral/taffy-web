@@ -254,6 +254,15 @@ h1 {
   h2 { font-size: clamp(2.4rem, 6vw, 4rem); margin: 0.5rem 0 1.6rem; .accent { color: var(--brand); font-size: 1.15em; } }
 }
 .lsteps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; li { display: flex; gap: 1rem; align-items: center; font-size: 1.1rem; } }
+.lsteps .ig {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  background: linear-gradient(45deg, #f9ce34, #ee2a7b 45%, #6228d7);
+}
 .fine { margin-top: 1.4rem; color: var(--cocoa-soft); a { color: var(--brand); font-weight: 700; } }
 
 .stamp-card {

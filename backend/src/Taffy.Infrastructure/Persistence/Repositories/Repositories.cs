@@ -25,13 +25,19 @@ internal sealed class UserRepository(TaffyDbContext db) : IUserRepository
     public Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct) =>
         db.Users.AnyAsync(u => u.Email == normalizedEmail, ct);
 
-    public async Task<PagedResult<User>> SearchAsync(string? term, int page, int pageSize, CancellationToken ct)
+    public async Task<PagedResult<User>> SearchAsync(string? term, bool onlyPendingLoyalty, int page, int pageSize, CancellationToken ct)
     {
         var query = db.Users.AsNoTracking();
+        if (onlyPendingLoyalty)
+        {
+            query = query.Where(u => u.LoyaltyStatus == LoyaltyStatus.PendingVerification);
+        }
+
         if (!string.IsNullOrWhiteSpace(term))
         {
             var t = term.Trim();
-            query = query.Where(u => u.FullName.Contains(t) || u.Email.Contains(t) || (u.Phone != null && u.Phone.Contains(t)));
+            query = query.Where(u => u.FullName.Contains(t) || u.Email.Contains(t) || (u.Phone != null && u.Phone.Contains(t))
+                || (u.InstagramHandle != null && u.InstagramHandle.Contains(t)));
         }
 
         var total = await query.CountAsync(ct);
@@ -126,8 +132,8 @@ internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
             .SingleAsync(ct);
     }
 
-    public Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, CancellationToken ct) =>
-        db.Orders.CountAsync(o => o.UserId == userId && o.Status == OrderStatus.Delivered && o.Total > minTotal, ct);
+    public Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct) =>
+        db.Orders.CountAsync(o => o.UserId == userId && o.Status == OrderStatus.Delivered && o.Total > minTotal && o.CreatedAt >= since, ct);
 
     public void Add(Order order) => db.Orders.Add(order);
 }

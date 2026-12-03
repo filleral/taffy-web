@@ -9,6 +9,8 @@ namespace Taffy.Api.Endpoints;
 
 public sealed record UpdateStatusRequest(OrderStatus Status);
 public sealed record UpdateUserAccessRequest(UserRole Role, bool IsActive);
+public sealed record LoyaltyRequest(string Instagram);
+public sealed record ReviewLoyaltyRequest(bool Approve);
 
 internal static class OrderEndpoints
 {
@@ -47,6 +49,9 @@ internal static class OrderEndpoints
         orders.MapGet("/loyalty", async (ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetMyLoyaltyQuery(), ct)).ToHttp());
 
+        orders.MapPost("/loyalty/request", async (LoyaltyRequest body, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new RequestLoyaltyCommand(body.Instagram), ct)).ToHttp(_ => Results.NoContent()));
+
         orders.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetOrderByIdQuery(id), ct)).ToHttp());
 
@@ -65,8 +70,11 @@ internal static class OrderEndpoints
         admin.MapGet("/dashboard", async (ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetDashboardQuery(), ct)).ToHttp());
 
-        admin.MapGet("/users", async (string? term, int? page, int? pageSize, ISender sender, CancellationToken ct) =>
-            (await sender.Send(new SearchUsersQuery(term, page ?? 1, pageSize ?? 20), ct)).ToHttp());
+        admin.MapGet("/users", async (string? term, bool? pendingLoyalty, int? page, int? pageSize, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new SearchUsersQuery(term, pendingLoyalty ?? false, page ?? 1, pageSize ?? 20), ct)).ToHttp());
+
+        admin.MapPatch("/users/{id:guid}/loyalty", async (Guid id, ReviewLoyaltyRequest body, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new ReviewLoyaltyCommand(id, body.Approve), ct)).ToHttp(_ => Results.NoContent()));
 
         admin.MapPatch("/users/{id:guid}", async (Guid id, UpdateUserAccessRequest body, ISender sender, CancellationToken ct) =>
             (await sender.Send(new UpdateUserAccessCommand(id, body.Role, body.IsActive), ct)).ToHttp(_ => Results.NoContent()));
