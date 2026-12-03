@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
 import { Product } from '../core/api/models';
 import { photoFor } from '../core/brand';
 import { CartService } from '../core/cart/cart.service';
@@ -29,6 +30,7 @@ import { MoneyPipe } from './money.pipe';
       </div>
       <div class="foot">
         <span class="price">{{ product().price | money }}</span>
+        <button class="buy" type="button" (click)="buyNow()" [attr.aria-label]="'Comprar ya ' + product().name">Comprar ya</button>
         @if (qty() === 0) {
           <button class="add" type="button" (click)="cart.add(product())" [attr.aria-label]="'Agregar ' + product().name">
             <span aria-hidden="true">+</span>
@@ -67,7 +69,13 @@ import { MoneyPipe } from './money.pipe';
     h3 { font-size: 1.3rem; line-height: 1.1; font-weight: 600; }
     .desc { margin-top: .35rem; font-size: .9rem; color: var(--cocoa-soft); line-height: 1.35; }
     .foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .price { font-family: var(--font-mono); font-weight: 700; font-size: 1.15rem; }
+    .price { font-family: var(--font-mono); font-weight: 700; font-size: 1.15rem; margin-right: auto; }
+    .buy {
+      padding: .45rem .8rem; border-radius: 999px; border: 2px solid var(--cocoa); background: var(--brand); color: #fff;
+      font-family: var(--font-display); font-weight: 600; font-size: .82rem; cursor: pointer; white-space: nowrap;
+      transition: transform .15s var(--ease), background .15s;
+    }
+    .buy:hover { background: var(--brand-deep); transform: translateY(-2px); }
     .add {
       width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--cocoa); background: var(--sun);
       font-size: 1.6rem; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: 3px 3px 0 var(--cocoa);
@@ -91,11 +99,18 @@ import { MoneyPipe } from './money.pipe';
 })
 export class ProductCard {
   protected readonly cart = inject(CartService);
+  private readonly router = inject(Router);
 
   readonly product = input.required<Product>();
   readonly icon = input('combo');
   readonly variant = input<'default' | 'featured'>('default');
 
   protected readonly qty = computed(() => this.cart.quantityOf(this.product().id));
+  /** Agrega (si no estaba) y va directo a pagar. */
+  protected buyNow(): void {
+    if (this.qty() === 0) this.cart.add(this.product());
+    void this.router.navigateByUrl('/pedido');
+  }
+
   protected readonly photo = computed(() => photoFor(this.product().slug, this.product().imageUrl));
 }

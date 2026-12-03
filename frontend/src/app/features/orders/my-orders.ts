@@ -57,7 +57,10 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
                   <p class="mono num">#{{ o.number }}</p>
                   <p class="mono when">{{ o.createdAt | date: 'd MMM, h:mm a' }}</p>
                 </div>
-                <p class="total mono">{{ o.total | money }}</p>
+                <div class="right">
+                  <p class="total mono">{{ o.total | money }}</p>
+                  <a class="see" [routerLink]="['/pedido/seguimiento', o.trackingCode]">Ver detalle →</a>
+                </div>
               </header>
               <app-status-track [status]="o.status" />
               <ul class="items mono">
@@ -96,6 +99,8 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
     footer { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
     .pay { background: var(--cream); }
     footer .btn { margin-left: auto; }
+    .right { display: grid; justify-items: end; gap: .3rem; }
+    .see { font-size: .82rem; color: var(--brand); font-weight: 700; }
     .stamp-card {
       display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; flex-wrap: wrap;
       margin-bottom: 2.5rem; padding: 1.6rem 2rem; border-radius: 26px; background: var(--brand); color: #fff;

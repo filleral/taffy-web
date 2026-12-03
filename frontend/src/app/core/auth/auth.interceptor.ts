@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService, SKIP_AUTH } from './auth.service';
 
 /** Rutas públicas: nunca llevan token (así además se aprovecha la caché del menú). */
-const PUBLIC_PREFIXES = ['/api/menu'];
+const PUBLIC_PREFIXES = ['/api/menu', '/api/payments/options', '/api/orders/track/'];
 
 const withToken = (req: HttpRequest<unknown>, token: string) =>
   req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });

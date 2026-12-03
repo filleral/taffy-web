@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ApiService, problemMessage } from '../../../core/api/api.service';
-import { NEXT_STATUS, Order, OrderStatus, PAYMENT_LABEL, STATUS_LABEL } from '../../../core/api/models';
+import { NEXT_STATUS, Order, OrderStatus, PAYMENT_LABEL, PAYMENT_STATUS_LABEL, STATUS_LABEL } from '../../../core/api/models';
 import { ToastService } from '../../../core/ui/toast.service';
 import { MoneyPipe } from '../../../shared/money.pipe';
 
@@ -34,7 +34,12 @@ import { MoneyPipe } from '../../../shared/money.pipe';
                   <span class="mono n">#{{ o.number }}</span>
                   <span class="mono t">{{ o.createdAt | date: 'h:mm a' }}</span>
                 </div>
-                <p class="who">{{ o.customerName }} @if (o.customerPhone) { <a class="mono" [href]="'tel:' + o.customerPhone">{{ o.customerPhone }}</a> }</p>
+                @if (o.paymentMethod === 'Online') {
+                  <p class="paystate" [class.ok]="o.paymentStatus === 'Approved'" [class.bad]="o.paymentStatus === 'Rejected'">
+                    💳 {{ paymentStatus[o.paymentStatus] }}
+                  </p>
+                }
+                <p class="who">@if (o.isGuest) { <span class="tag guest">Invitado</span> } {{ o.customerName }} @if (o.customerPhone) { <a class="mono" [href]="'tel:' + o.customerPhone">{{ o.customerPhone }}</a> }</p>
                 <ul class="mono">
                   @for (i of o.items; track i.productId) { <li><b>{{ i.quantity }}×</b> {{ i.productName }}</li> }
                 </ul>
@@ -47,7 +52,9 @@ import { MoneyPipe } from '../../../shared/money.pipe';
                 @if (o.address) { <p class="addr">📍 {{ o.address }}</p> }
                 <div class="acts">
                   @if (next[o.status]; as n) {
-                    <button class="btn btn-sm btn-sun" type="button" (click)="move(o, n)" [disabled]="busy() === o.id">
+                    <button class="btn btn-sm btn-sun" type="button" (click)="move(o, n)"
+                      [disabled]="busy() === o.id || (o.paymentMethod === 'Online' && o.paymentStatus !== 'Approved')"
+                      [title]="o.paymentMethod === 'Online' && o.paymentStatus !== 'Approved' ? 'Esperando el pago en línea' : ''">
                       {{ labels[n] }} →
                     </button>
                   }
@@ -88,6 +95,10 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     .tag.plain { background: var(--cream); }
     .total { margin-left: auto; font-weight: 700; }
     .addr { font-size: .82rem; }
+    .paystate { font-size: .78rem; font-weight: 800; padding: .25rem .5rem; border-radius: 8px; background: var(--sun-soft); justify-self: start; }
+    .paystate.ok { background: #d8f3e1; color: #1d6b3b; }
+    .paystate.bad { background: #ffe3ef; color: var(--brand-deep); }
+    .tag.guest { background: var(--blush); font-size: .6rem; padding: .1rem .4rem; }
     .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
     .empty { text-align: center; color: var(--cocoa-soft); font-size: .8rem; padding: 2rem 0; }
   `,
@@ -98,6 +109,7 @@ export default class OrdersBoard {
 
   protected readonly labels = STATUS_LABEL;
   protected readonly payment = PAYMENT_LABEL;
+  protected readonly paymentStatus = PAYMENT_STATUS_LABEL;
   protected readonly next = NEXT_STATUS;
   protected readonly columns: { status: OrderStatus }[] = [
     { status: 'Pending' }, { status: 'Preparing' }, { status: 'Ready' }, { status: 'Delivered' },

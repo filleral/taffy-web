@@ -3,7 +3,8 @@
 export type Role = 'Customer' | 'Admin';
 export type OrderStatus = 'Pending' | 'Preparing' | 'Ready' | 'Delivered' | 'Cancelled';
 export type DeliveryType = 'Pickup' | 'Delivery';
-export type PaymentMethod = 'Cash' | 'Nequi' | 'LlaveNu';
+export type PaymentMethod = 'Cash' | 'Nequi' | 'LlaveNu' | 'Online';
+export type PaymentStatus = 'OnDelivery' | 'Pending' | 'Approved' | 'Rejected' | 'Refunded';
 
 export interface User {
   id: string;
@@ -66,18 +67,28 @@ export interface OrderItem {
 export interface Order {
   id: string;
   number: number;
+  trackingCode: string;
   status: OrderStatus;
   deliveryType: DeliveryType;
   paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
   address: string | null;
   notes: string | null;
   subtotal: number;
   deliveryFee: number;
+  paymentFee: number;
   total: number;
   createdAt: string;
   customerName: string | null;
   customerPhone: string | null;
+  isGuest: boolean;
   items: OrderItem[];
+}
+
+export interface GuestInfo {
+  name: string;
+  phone: string;
+  email: string | null;
 }
 
 export interface CreateOrder {
@@ -86,6 +97,28 @@ export interface CreateOrder {
   paymentMethod: PaymentMethod;
   address: string | null;
   notes: string | null;
+  guest: GuestInfo | null;
+}
+
+export interface CreateOrderResult {
+  order: Order;
+  checkoutUrl: string | null;
+}
+
+export interface PaymentOptions {
+  onlineEnabled: boolean;
+  feePercent: number;
+  feeFixed: number;
+  feeVatPercent: number;
+  passFeeToCustomer: boolean;
+}
+
+export interface Quote {
+  subtotal: number;
+  deliveryFee: number;
+  paymentFee: number;
+  totalOnline: number;
+  totalOnDelivery: number;
 }
 
 export interface Paged<T> {
@@ -155,7 +188,21 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   Cash: 'Efectivo',
   Nequi: 'Nequi',
   LlaveNu: 'Llave Nu',
+  Online: 'Pago en línea',
 };
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  OnDelivery: 'Paga al recibir',
+  Pending: 'Pago pendiente',
+  Approved: 'Pagado',
+  Rejected: 'Pago rechazado',
+  Refunded: 'Reembolsado',
+};
+
+/** Solo se permite redirigir a dominios oficiales de Mercado Pago (evita open redirect). */
+export function isSafeCheckoutUrl(url: string | null | undefined): url is string {
+  return !!url && /^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.co)?\//i.test(url);
+}
 
 export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   Pending: 'Preparing',

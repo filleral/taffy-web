@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminUser, Category, CreateOrder, Dashboard, Loyalty, Menu, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
+  AdminUser, Category, CreateOrder, CreateOrderResult, Dashboard, DeliveryType, Loyalty, Menu, PaymentOptions, Quote, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
 } from './models';
 
 /** Único punto de acceso HTTP a la API (SRP). Los componentes nunca usan HttpClient directamente. */
@@ -21,8 +21,28 @@ export class ApiService {
   }
 
   // ---------- Pedidos (cliente) ----------
-  createOrder(order: CreateOrder): Observable<Order> {
-    return this.http.post<Order>(`${this.base}/orders`, order);
+  createOrder(order: CreateOrder): Observable<CreateOrderResult> {
+    return this.http.post<CreateOrderResult>(`${this.base}/orders`, order);
+  }
+
+  quote(items: { productId: string; quantity: number }[], deliveryType: DeliveryType): Observable<Quote> {
+    return this.http.post<Quote>(`${this.base}/orders/quote`, { items, deliveryType });
+  }
+
+  paymentOptions(): Observable<PaymentOptions> {
+    return this.http.get<PaymentOptions>(`${this.base}/payments/options`);
+  }
+
+  track(code: string): Observable<Order> {
+    return this.http.get<Order>(`${this.base}/orders/track/${encodeURIComponent(code)}`);
+  }
+
+  syncPayment(code: string): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders/track/${encodeURIComponent(code)}/sync`, {});
+  }
+
+  startPayment(code: string): Observable<{ checkoutUrl: string; preferenceId: string }> {
+    return this.http.post<{ checkoutUrl: string; preferenceId: string }>(`${this.base}/orders/track/${encodeURIComponent(code)}/pay`, {});
   }
 
   myOrders(): Observable<Order[]> {

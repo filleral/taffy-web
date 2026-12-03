@@ -10,22 +10,46 @@
   } @else {
     <form class="layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="col">
+        @if (isGuest()) {
+          <fieldset class="guest">
+            <legend>Tus datos</legend>
+            <p class="hint-line">
+              Compra sin crear cuenta. ¿Ya tienes una?
+              <a routerLink="/ingresar" [queryParams]="{ volver: '/pedido' }">Ingresa</a> y suma sellos.
+            </p>
+            <div class="row2">
+              <div class="field">
+                <label for="g-name">Nombre</label>
+                <input id="g-name" formControlName="name" autocomplete="name" maxlength="120">
+                @if (form.controls.name.touched && !form.controls.name.value.trim()) {
+                  <span class="error">¿A nombre de quién?</span>
+                }
+              </div>
+              <div class="field">
+                <label for="g-phone">Celular</label>
+                <input id="g-phone" type="tel" formControlName="phone" autocomplete="tel" inputmode="tel" maxlength="20">
+                @if (form.controls.phone.touched && (form.controls.phone.invalid || !form.controls.phone.value.trim())) {
+                  <span class="error">Escribe un celular válido.</span>
+                }
+              </div>
+            </div>
+            <div class="field">
+              <label for="g-email">Correo <span class="hint">(opcional, para el comprobante)</span></label>
+              <input id="g-email" type="email" formControlName="email" autocomplete="email" maxlength="254">
+            </div>
+          </fieldset>
+        }
+
         <fieldset>
           <legend>¿Cómo lo recibes?</legend>
           <div class="options two">
             <label class="opt">
               <input type="radio" formControlName="deliveryType" value="Pickup">
-              <span class="opt-body">
-                <b>Recojo en el local</b>
-                <small>Sin costo adicional</small>
-              </span>
+              <span class="opt-body"><b>Recojo en el local</b><small>Sin costo adicional</small></span>
             </label>
             <label class="opt">
               <input type="radio" formControlName="deliveryType" value="Delivery">
-              <span class="opt-body">
-                <b>Domicilio</b>
-                <small>+ {{ 5000 | money }}</small>
-              </span>
+              <span class="opt-body"><b>Domicilio</b><small>+ {{ deliveryFee | money }}</small></span>
             </label>
           </div>
         </fieldset>
@@ -43,17 +67,41 @@
 
         <fieldset>
           <legend>¿Cómo pagas?</legend>
+
+          @if (options()?.onlineEnabled) {
+            <label class="opt online">
+              <input type="radio" formControlName="paymentMethod" value="Online">
+              <span class="opt-body">
+                <span class="online-top">
+                  <b>Pagar ahora en línea</b>
+                  <span class="mp mono">Mercado Pago</span>
+                </span>
+                <small>Tarjeta de crédito o débito, PSE, Efecty o saldo Mercado Pago</small>
+                <small class="fee-note">Comisión del pago en línea: <b>{{ (quote()?.paymentFee ?? 0) | money }}</b></small>
+              </span>
+            </label>
+            <p class="or mono">o paga al recibir</p>
+          }
+
           <div class="options three">
-            @for (p of payments; track p.value) {
+            @for (p of payOnDelivery; track p.value) {
               <label class="opt">
                 <input type="radio" formControlName="paymentMethod" [value]="p.value">
-                <span class="opt-body">
-                  <b>{{ p.label }}</b>
-                  <small>{{ p.hint }}</small>
-                </span>
+                <span class="opt-body"><b>{{ p.label }}</b><small>{{ p.hint }}</small></span>
               </label>
             }
           </div>
+
+          @if (isOnline() && fee() > 0) {
+            <label class="accept reveal">
+              <input type="checkbox" formControlName="acceptFee">
+              <span>
+                Entiendo que pagar en línea tiene una comisión de <b>{{ fee() | money }}</b>
+                (tarifa de Mercado Pago {{ options()?.feePercent }}% + {{ options()?.feeFixed | money }} + IVA).
+                Pagando en efectivo, Nequi o Llave Nu al recibir no hay comisión.
+              </span>
+            </label>
+          }
         </fieldset>
 
         <div class="field">
@@ -75,12 +123,18 @@
         </ul>
         <div class="sum mono">
           <div><span>Subtotal</span><span>{{ cart.subtotal() | money }}</span></div>
-          <div><span>Domicilio</span><span>{{ fee() | money }}</span></div>
+          <div><span>Domicilio</span><span>{{ shipping() | money }}</span></div>
+          @if (isOnline()) {
+            <div class="fee"><span>Comisión pago en línea</span><span>{{ fee() | money }}</span></div>
+          }
           <div class="grand"><span>Total</span><span>{{ total() | money }}</span></div>
         </div>
         <button class="btn btn-brand btn-block" type="submit" [disabled]="sending()">
-          {{ sending() ? 'Enviando…' : 'Hacer pedido' }}
+          @if (sending()) { Enviando… } @else if (isOnline()) { Pagar {{ total() | money }} con Mercado Pago } @else { Hacer pedido }
         </button>
+        @if (isOnline()) {
+          <p class="secure"><span aria-hidden="true">🔒</span> Pagas en la página segura de Mercado Pago. Taffy nunca ve los datos de tu tarjeta.</p>
+        }
         <p class="fine">Combos con Postobón o Coca-Cola. El total final lo confirma el sistema con los precios vigentes.</p>
       </aside>
     </form>

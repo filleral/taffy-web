@@ -43,6 +43,39 @@ frontend/
 - Cabeceras OWASP (CSP, HSTS, X-Frame-Options, nosniff…), CORS restringido, límite de tamaño de petición y anti-CSRF en las rutas con cookie.
 - **Sin secretos en el repositorio**: todo va por user-secrets, variables de entorno o Azure Key Vault.
 
+## Compras y pagos
+
+- **Compra sin cuenta**: el cliente pone nombre y celular y recibe un **enlace de seguimiento** secreto (`/pedido/seguimiento/{código}`).
+- **Comprar ya**: cada producto lleva directo a pagar.
+- **Pago al recibir**: efectivo, Nequi o Llave Nu (sin comisión).
+- **Pago en línea con Mercado Pago (Checkout Pro)**: tarjeta de crédito o débito, PSE, Efecty y saldo de Mercado Pago. La web nunca ve los datos de la tarjeta.
+- **Comisión trasladada al cliente**: se calcula para que al negocio le llegue el valor completo del pedido, con la tarifa vigente de Mercado Pago Colombia (3,29 % + $800 + IVA con dinero inmediato). Se muestra **antes** de pagar y el cliente debe aceptarla. Si prefieres asumirla, usa `MercadoPago__PassFeeToCustomer=false`.
+- **Seguridad del pago**: el estado se toma **solo** de la API de Mercado Pago (webhook con firma HMAC, más una verificación al volver del pago). Además se comprueba que el monto pagado cubra el total, y la cocina no puede empezar un pedido en línea hasta que el pago esté aprobado.
+
+### Configurar Mercado Pago
+
+1. Entra a <https://www.mercadopago.com.co/developers/panel/app> y crea una aplicación (Checkout Pro).
+2. Copia el **Access Token**. Para pruebas usa el de prueba (`TEST-...`).
+3. En **Webhooks**, apunta a `https://TU-API/api/payments/mercadopago/webhook`, activa el evento **Pagos** y copia la **clave secreta**.
+4. Configura (user-secrets en local, App Settings o Key Vault en Azure):
+
+```bash
+dotnet user-secrets set "MercadoPago:Enabled" "true"
+dotnet user-secrets set "MercadoPago:AccessToken" "TEST-xxxxxxxx"
+dotnet user-secrets set "MercadoPago:WebhookSecret" "xxxxxxxx"
+dotnet user-secrets set "MercadoPago:PublicApiUrl" "https://api.tudominio.com"
+dotnet user-secrets set "MercadoPago:FrontendUrl" "https://tudominio.com"
+```
+
+Las tarifas (`FeePercent`, `FeeFixed`, `FeeVatPercent`) se cambian en la configuración sin recompilar.
+
+## Accesos separados
+
+| Quién | Página | Endpoint |
+|---|---|---|
+| Clientes | `/ingresar` | `POST /api/auth/login` (no admite cuentas admin) |
+| Administración | `/admin/ingresar` | `POST /api/auth/admin/login` (solo admins, máximo 5 intentos cada 5 min por IP) |
+
 ## Correr en local
 
 ### Requisitos

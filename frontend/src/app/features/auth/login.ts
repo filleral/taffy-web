@@ -19,7 +19,7 @@ import { AuthPoster } from './auth-poster';
       <div class="form-side">
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <h1>Ingresar</h1>
-          <p class="sub">Clientes y administradores entran por aquí.</p>
+          <p class="sub">Entra para sumar sellos y ver tus pedidos. ¿Solo quieres pedir? <a routerLink="/pedido">Compra sin cuenta</a>.</p>
 
           @if (error()) { <p class="server-error" role="alert">{{ error() }}</p> }
 
@@ -75,11 +75,10 @@ export default class Login {
     this.error.set(null);
     const { email, password } = this.form.getRawValue();
 
-    this.auth.login(email.trim(), password).subscribe({
+    this.auth.login(email.trim(), password, 'customer').subscribe({
       next: (user) => {
         this.toast.ok(`¡Hola, ${user.fullName.split(' ')[0]}!`);
-        const fallback = user.role === 'Admin' ? '/admin' : '/menu';
-        void this.router.navigateByUrl(safeReturnUrl(this.volver(), fallback));
+        void this.router.navigateByUrl(safeReturnUrl(this.volver(), '/menu'));
       },
       error: (e: unknown) => {
         this.error.set(problemMessage(e, 'No pudimos iniciar sesión.'));

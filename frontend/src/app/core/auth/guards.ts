@@ -16,9 +16,7 @@ export const authGuard: CanMatchFn = (_route, segments) => {
 export const adminGuard: CanMatchFn = () => {
   const auth = inject(AuthService);
   if (auth.isAdmin()) return true;
-  return inject(Router).createUrlTree(auth.isLoggedIn() ? ['/'] : ['/ingresar'], {
-    queryParams: auth.isLoggedIn() ? {} : { volver: '/admin' },
-  });
+  return inject(Router).createUrlTree(auth.isLoggedIn() ? ['/'] : ['/admin/ingresar']);
 };
 
 export const guestGuard: CanMatchFn = () => {

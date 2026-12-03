@@ -32,9 +32,11 @@ export class AuthService {
     return this._session()?.accessToken ?? null;
   }
 
-  login(email: string, password: string): Observable<User> {
+  /** Clientes y administradores entran por endpoints distintos. */
+  login(email: string, password: string, portal: 'customer' | 'admin' = 'customer'): Observable<User> {
+    const url = portal === 'admin' ? '/api/auth/admin/login' : '/api/auth/login';
     return this.http
-      .post<Session>('/api/auth/login', { email, password }, this.options())
+      .post<Session>(url, { email, password }, this.options())
       .pipe(tap((s) => this._session.set(s)), map((s) => s.user));
   }
 

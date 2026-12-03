@@ -39,7 +39,7 @@ import { BRAND, whatsappLink } from '../core/brand';
       </div>
       <div class="wrap legal">
         <span>© {{ year }} Comidas Taffy · Hecho con amor <span class="heart"></span></span>
-        <span><a routerLink="/menu">Menú</a> · <a routerLink="/mis-pedidos">Mis pedidos</a></span>
+        <span><a routerLink="/menu">Menú</a> · <a routerLink="/mis-pedidos">Mis pedidos</a> · <a class="admin" routerLink="/admin/ingresar">Acceso administración</a></span>
       </div>
     </footer>
   `,
@@ -54,6 +54,7 @@ import { BRAND, whatsappLink } from '../core/brand';
     .muted { color: rgba(255,255,255,.7); font-size: .92rem; }
     a { color: #fff; font-weight: 700; }
     .legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.25); font-size: .85rem; }
+    .legal .admin { opacity: .6; font-weight: 400; }
     .legal .heart { color: var(--sun); vertical-align: -2px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } }
   `,
