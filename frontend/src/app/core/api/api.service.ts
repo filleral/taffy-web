@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminUser, Category, CreateOrder, CreateOrderResult, Dashboard, DeliveryType, Loyalty, Menu, PaymentOptions, Quote, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
+  AdminUser, Category, CreateOrder, CreateOrderResult, Dashboard, DeliveryType, DeliveryZone, Loyalty, Menu, PaymentOptions, Quote, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
 } from './models';
 
 /** Único punto de acceso HTTP a la API (SRP). Los componentes nunca usan HttpClient directamente. */
@@ -27,6 +27,10 @@ export class ApiService {
 
   quote(items: { productId: string; quantity: number }[], deliveryType: DeliveryType): Observable<Quote> {
     return this.http.post<Quote>(`${this.base}/orders/quote`, { items, deliveryType });
+  }
+
+  deliveryZone(): Observable<DeliveryZone> {
+    return this.http.get<DeliveryZone>(`${this.base}/delivery/zone`);
   }
 
   paymentOptions(): Observable<PaymentOptions> {

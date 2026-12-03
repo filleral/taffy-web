@@ -49,7 +49,10 @@ import { MoneyPipe } from '../../../shared/money.pipe';
                   <span class="tag plain">{{ payment[o.paymentMethod] }}</span>
                   <span class="mono total">{{ o.total | money }}</span>
                 </div>
-                @if (o.address) { <p class="addr">📍 {{ o.address }}</p> }
+                @if (o.address) {
+                  <p class="addr">📍 {{ o.address }}@if (o.neighborhood) { · <b>{{ o.neighborhood }}</b>}</p>
+                  @if (o.addressReference) { <p class="addr">↳ {{ o.addressReference }}</p> }
+                }
                 <div class="acts">
                   @if (next[o.status]; as n) {
                     <button class="btn btn-sm btn-sun" type="button" (click)="move(o, n)"

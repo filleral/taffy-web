@@ -4,7 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, problemMessage } from '../../core/api/api.service';
 import { MenuStore } from '../../core/api/menu.store';
-import { DeliveryType, PaymentMethod, PaymentOptions, Quote, isSafeCheckoutUrl } from '../../core/api/models';
+import { DeliveryType, DeliveryZone, PaymentMethod, PaymentOptions, Quote, distanceKm, isSafeCheckoutUrl } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BRAND } from '../../core/brand';
 import { CartService } from '../../core/cart/cart.service';
@@ -36,6 +36,9 @@ export default class Checkout {
   ];
 
   protected readonly options = signal<PaymentOptions | null>(null);
+  protected readonly zone = signal<DeliveryZone | null>(null);
+  /** Resultado de "Usar mi ubicación": dentro/fuera de la zona de domicilios. */
+  protected readonly geo = signal<{ state: 'idle' | 'locating' | 'inside' | 'outside' | 'error'; lat?: number; lng?: number; km?: number }>({ state: 'idle' });
   protected readonly quote = signal<Quote | null>(null);
   protected readonly sending = signal(false);
 
@@ -43,6 +46,8 @@ export default class Checkout {
     deliveryType: ['Pickup' as DeliveryType],
     paymentMethod: ['Cash' as PayChoice],
     address: ['', [Validators.maxLength(250)]],
+    neighborhood: ['', [Validators.maxLength(80)]],
+    reference: ['', [Validators.maxLength(200)]],
     notes: ['', [Validators.maxLength(500)]],
     name: ['', [Validators.maxLength(120)]],
     phone: ['', [Validators.pattern(/^[\d+\- ]{7,20}$/)]],
@@ -63,6 +68,7 @@ export default class Checkout {
   constructor() {
     inject(MenuStore).load(true);
 
+    this.api.deliveryZone().subscribe({ next: (z) => this.zone.set(z), error: () => this.zone.set(null) });
     this.api.paymentOptions().subscribe({ next: (o) => this.options.set(o), error: () => this.options.set(null) });
 
     // Cotización real del servidor (precios vigentes + comisión exacta) cada vez que cambia el carrito o la entrega.
@@ -77,8 +83,12 @@ export default class Checkout {
   protected submit(): void {
     const v = this.form.getRawValue();
 
-    if (v.deliveryType === 'Delivery' && !v.address.trim()) {
-      return this.fail('address', 'Necesitamos la dirección para el domicilio.');
+    if (v.deliveryType === 'Delivery') {
+      if (!v.neighborhood.trim()) return this.fail('neighborhood', 'Escribe el barrio de entrega.');
+      if (!v.address.trim()) return this.fail('address', 'Necesitamos la dirección para el domicilio.');
+      if (this.geo().state === 'outside') {
+        return this.toast.error(`Solo hacemos domicilios dentro de ${this.zone()?.city ?? 'Facatativá'}. Puedes recoger en el local.`);
+      }
     }
     if (this.isGuest() && (!v.name.trim() || !v.phone.trim() || this.form.controls.phone.invalid)) {
       this.form.controls.name.markAsTouched();
@@ -99,6 +109,10 @@ export default class Checkout {
         address: v.deliveryType === 'Delivery' ? v.address.trim() : null,
         notes: v.notes.trim() || null,
         guest: this.isGuest() ? { name: v.name.trim(), phone: v.phone.trim(), email: v.email.trim() || null } : null,
+        neighborhood: v.deliveryType === 'Delivery' ? v.neighborhood.trim() : null,
+        addressReference: v.deliveryType === 'Delivery' ? v.reference.trim() || null : null,
+        latitude: v.deliveryType === 'Delivery' && this.geo().state === 'inside' ? this.geo().lat ?? null : null,
+        longitude: v.deliveryType === 'Delivery' && this.geo().state === 'inside' ? this.geo().lng ?? null : null,
       })
       .subscribe({
         next: ({ order, checkoutUrl }) => {
@@ -124,7 +138,30 @@ export default class Checkout {
       });
   }
 
-  private fail(control: 'address', message: string): void {
+  /** Verifica con el GPS del celular si la entrega queda dentro de la zona (opcional para el cliente). */
+  protected locate(): void {
+    const z = this.zone();
+    if (!z || !('geolocation' in navigator)) {
+      this.geo.set({ state: 'error' });
+      return;
+    }
+    this.geo.set({ state: 'locating' });
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const km = distanceKm(z.centerLatitude, z.centerLongitude, coords.latitude, coords.longitude);
+        this.geo.set({ state: km <= z.radiusKm ? 'inside' : 'outside', lat: coords.latitude, lng: coords.longitude, km });
+      },
+      () => this.geo.set({ state: 'error' }),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
+  }
+
+  protected pickupInstead(): void {
+    this.form.controls.deliveryType.setValue('Pickup');
+    this.geo.set({ state: 'idle' });
+  }
+
+  private fail(control: 'address' | 'neighborhood', message: string): void {
     this.form.controls[control].setErrors({ required: true });
     this.form.controls[control].markAsTouched();
     this.toast.error(message);

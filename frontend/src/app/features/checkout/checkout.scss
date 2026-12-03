@@ -115,3 +115,14 @@ legend {
 .secure { margin-top: 0.8rem; font-size: 0.8rem; text-align: center; color: var(--cocoa-soft); }
 
 @media (max-width: 700px) { .row2 { grid-template-columns: 1fr; } }
+
+// ---------- Zona de domicilios ----------
+.delivery { display: grid; gap: 1rem; padding: 1.3rem; border-radius: var(--radius); background: #fff; border: 2px solid var(--cocoa); }
+.zone-note { padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--blush); font-size: 0.92rem; }
+.field input[readonly] { background: var(--cream); color: var(--cocoa-soft); }
+.geo {
+  display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; font-size: 0.9rem;
+  small { color: var(--cocoa-soft); }
+  &.inside p { color: #1d6b3b; font-weight: 800; }
+  &.outside { padding: 0.8rem; border-radius: 12px; background: #ffe3ef; p { color: var(--brand-deep); font-weight: 800; } }
+}

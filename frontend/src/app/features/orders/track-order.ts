@@ -84,7 +84,10 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
               <span class="tag plain">{{ paymentLabel[o.paymentMethod] }}</span>
               <span class="tag" [class.ok]="o.paymentStatus === 'Approved'">{{ paymentStatusLabel[o.paymentStatus] }}</span>
             </div>
-            @if (o.address) { <p class="addr">📍 {{ o.address }}</p> }
+            @if (o.address) {
+              <p class="addr">📍 {{ o.address }}@if (o.neighborhood) {, {{ o.neighborhood }}}, Facatativá</p>
+              @if (o.addressReference) { <p class="addr ref">{{ o.addressReference }}</p> }
+            }
             @if (o.deliveryType === 'Pickup') { <p class="addr">Recoge en {{ brand.address }}, {{ brand.neighborhood }}.</p> }
           </aside>
         </div>

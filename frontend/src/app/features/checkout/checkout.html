@@ -49,20 +49,59 @@
             </label>
             <label class="opt">
               <input type="radio" formControlName="deliveryType" value="Delivery">
-              <span class="opt-body"><b>Domicilio</b><small>+ {{ deliveryFee | money }}</small></span>
+              <span class="opt-body"><b>Domicilio</b><small>Solo en Facatativá · + {{ deliveryFee | money }}</small></span>
             </label>
           </div>
         </fieldset>
 
         @if (isDelivery()) {
-          <div class="field reveal">
-            <label for="address">Dirección de entrega</label>
-            <input id="address" formControlName="address" autocomplete="street-address" maxlength="250"
-              placeholder="Calle, número, barrio, indicaciones">
-            @if (form.controls.address.touched && form.controls.address.invalid) {
-              <span class="error">Necesitamos la dirección para el domicilio.</span>
-            }
-          </div>
+          <fieldset class="delivery reveal">
+            <p class="zone-note">
+              <span aria-hidden="true">📍</span>
+              Hacemos domicilios <b>solo dentro de {{ zone()?.city ?? 'Facatativá' }}</b>.
+              Si estás en otro municipio, puedes recoger tu pedido en el local.
+            </p>
+            <div class="row2">
+              <div class="field">
+                <label for="city">Ciudad</label>
+                <input id="city" [value]="(zone()?.city ?? 'Facatativá') + ', Cundinamarca'" readonly tabindex="-1">
+              </div>
+              <div class="field">
+                <label for="neighborhood">Barrio</label>
+                <input id="neighborhood" formControlName="neighborhood" maxlength="80" placeholder="Ej: El Bosque">
+                @if (form.controls.neighborhood.touched && !form.controls.neighborhood.value.trim()) {
+                  <span class="error">Escribe el barrio.</span>
+                }
+              </div>
+            </div>
+            <div class="field">
+              <label for="address">Dirección</label>
+              <input id="address" formControlName="address" autocomplete="street-address" maxlength="250" placeholder="Ej: Cra. 15 # 4C-23">
+              @if (form.controls.address.touched && form.controls.address.invalid) {
+                <span class="error">Necesitamos la dirección para el domicilio.</span>
+              }
+            </div>
+            <div class="field">
+              <label for="reference">Referencia <span class="hint">(opcional)</span></label>
+              <input id="reference" formControlName="reference" maxlength="200" placeholder="Casa, apto, conjunto, color de la puerta…">
+            </div>
+
+            <div class="geo" [class]="'geo ' + geo().state">
+              @switch (geo().state) {
+                @case ('inside') { <p>✓ Tu ubicación está dentro de nuestra zona de domicilios.</p> }
+                @case ('outside') {
+                  <p>✕ Tu ubicación está a {{ geo().km?.toFixed(1) }} km del centro de Facatativá, fuera de nuestra zona.</p>
+                  <button class="btn btn-sm btn-sun" type="button" (click)="pickupInstead()">Mejor recojo en el local</button>
+                }
+                @case ('error') { <p>No pudimos leer tu ubicación. Puedes continuar con la dirección.</p> }
+                @case ('locating') { <p>Buscando tu ubicación…</p> }
+                @default {
+                  <button class="btn btn-sm btn-cream" type="button" (click)="locate()">📍 Confirmar con mi ubicación</button>
+                  <small>Opcional: nos ayuda a llegar más rápido.</small>
+                }
+              }
+            </div>
+          </fieldset>
         }
 
         <fieldset>

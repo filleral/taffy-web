@@ -69,6 +69,13 @@ dotnet user-secrets set "MercadoPago:FrontendUrl" "https://tudominio.com"
 
 Las tarifas (`FeePercent`, `FeeFixed`, `FeeVatPercent`) se cambian en la configuración sin recompilar.
 
+## Domicilios solo en Facatativá
+
+- En el checkout la ciudad viene fija (Facatativá) y se piden barrio, dirección y referencia.
+- El servidor **rechaza** direcciones que mencionen otros municipios (Madrid, Mosquera, Funza, El Rosal, Subachoque, Zipacón, Bojacá…).
+- Si el cliente toca **"Confirmar con mi ubicación"**, se verifica con el GPS que esté a menos de 5 km del centro de Facatativá (4.81367, -74.35453). Si está fuera, se le ofrece recoger en el local.
+- Zona configurable sin recompilar en `DeliveryZone` (`RadiusKm`, `BlockedPlaces`, centro).
+
 ## Tarjeta de sellos (requiere seguir a @comidas_taffy)
 
 1. El cliente, con su cuenta, sigue a [@comidas_taffy](https://www.instagram.com/comidas_taffy) y escribe su usuario de Instagram en **Mis pedidos**.

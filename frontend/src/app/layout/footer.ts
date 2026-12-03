@@ -30,7 +30,7 @@ import { BRAND, whatsappLink } from '../core/brand';
           <p class="muted">{{ brand.closed }}</p>
         </div>
         <div>
-          <p class="eyebrow">Domicilios</p>
+          <p class="eyebrow">Domicilios en Facatativá</p>
           @for (w of brand.whatsapp; track w.number; let i = $index) {
             <p><a [href]="wa(i)" target="_blank" rel="noopener noreferrer">{{ w.label }}</a></p>
           }

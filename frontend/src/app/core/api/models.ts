@@ -73,6 +73,8 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   address: string | null;
+  neighborhood: string | null;
+  addressReference: string | null;
   notes: string | null;
   subtotal: number;
   deliveryFee: number;
@@ -98,6 +100,25 @@ export interface CreateOrder {
   address: string | null;
   notes: string | null;
   guest: GuestInfo | null;
+  neighborhood: string | null;
+  addressReference: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface DeliveryZone {
+  city: string;
+  centerLatitude: number;
+  centerLongitude: number;
+  radiusKm: number;
+  deliveryFee: number;
+}
+
+/** Distancia en km (Haversine), igual que en el servidor. */
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
 export interface CreateOrderResult {
