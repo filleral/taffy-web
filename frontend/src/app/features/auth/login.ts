@@ -38,7 +38,7 @@ import { AuthPoster } from './auth-poster';
             <button type="button" class="toggle" (click)="show.set(!show())">{{ show() ? 'Ocultar' : 'Ver' }}</button>
           </div>
 
-          <button class="btn btn-red btn-block" type="submit" [disabled]="loading()">
+          <button class="btn btn-brand btn-block" type="submit" [disabled]="loading()">
             {{ loading() ? 'Entrando…' : 'Entrar' }}
           </button>
 

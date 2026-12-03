@@ -8,12 +8,12 @@
   margin-bottom: 2rem;
 
   h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); }
-  h1 em { color: var(--red); }
+  h1 em { color: var(--brand); }
 }
 
 .panel { padding: 1.4rem; }
 
-.table-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: var(--radius); background: #fffaf1; }
+.table-wrap { overflow-x: auto; border: 2px solid var(--cocoa); border-radius: var(--radius); background: #fffdf9; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 
@@ -24,8 +24,8 @@ th {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   padding: 0.9rem 1rem;
-  background: var(--paper-2);
-  border-bottom: 2px solid var(--ink);
+  background: var(--blush);
+  border-bottom: 2px solid var(--cocoa);
   white-space: nowrap;
 }
 
@@ -40,8 +40,8 @@ tr.off td { opacity: 0.55; }
   width: 48px;
   height: 28px;
   border-radius: 999px;
-  border: 2px solid var(--ink);
-  background: var(--paper-2);
+  border: 2px solid var(--cocoa);
+  background: var(--blush);
   cursor: pointer;
   transition: background 0.2s;
 
@@ -53,11 +53,11 @@ tr.off td { opacity: 0.55; }
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--cocoa);
     transition: transform 0.2s var(--ease);
   }
 
-  &.on { background: var(--mustard); &::after { transform: translateX(20px); } }
+  &.on { background: var(--sun); &::after { transform: translateX(20px); } }
 }
 
 .toolbar { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.2rem; }
@@ -66,7 +66,7 @@ tr.off td { opacity: 0.55; }
   flex: 1;
   min-width: 220px;
   padding: 0.7rem 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--cocoa);
   border-radius: 999px;
-  background: #fffaf1;
+  background: #fffdf9;
 }

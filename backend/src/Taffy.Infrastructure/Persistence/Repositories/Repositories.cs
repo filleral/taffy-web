@@ -123,5 +123,8 @@ internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
             .SingleAsync(ct);
     }
 
+    public Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, CancellationToken ct) =>
+        db.Orders.CountAsync(o => o.UserId == userId && o.Status == OrderStatus.Delivered && o.Total > minTotal, ct);
+
     public void Add(Order order) => db.Orders.Add(order);
 }

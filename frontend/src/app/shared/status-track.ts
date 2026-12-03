@@ -25,17 +25,17 @@ const STEPS: OrderStatus[] = ['Pending', 'Preparing', 'Ready', 'Delivered'];
     .track { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; margin: 0; }
     li { position: relative; display: grid; justify-items: center; gap: .4rem; text-align: center; }
     li::before {
-      content: ''; position: absolute; top: 9px; left: -50%; right: 50%; height: 3px; background: var(--paper-2);
+      content: ''; position: absolute; top: 9px; left: -50%; right: 50%; height: 3px; background: var(--blush);
     }
     li:first-child::before { display: none; }
-    li.done::before { background: var(--ink); }
-    .dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); }
-    li.done .dot { background: var(--ink); }
-    li.now .dot { background: var(--mustard); animation: pulse 1.6s infinite; }
-    .txt { font-family: var(--font-mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
-    li.done .txt { color: var(--ink); font-weight: 700; }
-    .cancelled { color: var(--red); font-weight: 700; }
-    @keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--mustard) 35%, transparent); } }
+    li.done::before { background: var(--cocoa); }
+    .dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--cocoa); background: var(--cream); }
+    li.done .dot { background: var(--cocoa); }
+    li.now .dot { background: var(--sun); animation: pulse 1.6s infinite; }
+    .txt { font-family: var(--font-mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--cocoa-soft); }
+    li.done .txt { color: var(--cocoa); font-weight: 700; }
+    .cancelled { color: var(--brand); font-weight: 700; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--sun) 35%, transparent); } }
   `,
 })
 export class StatusTrack {

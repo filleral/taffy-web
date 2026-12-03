@@ -42,6 +42,7 @@ public interface IOrderRepository
     Task<IReadOnlyList<Order>> GetByUserAsync(Guid userId, CancellationToken ct);
     Task<PagedResult<Order>> SearchAsync(OrderStatus? status, int page, int pageSize, CancellationToken ct);
     Task<int> NextNumberAsync(CancellationToken ct);
+    Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, CancellationToken ct);
     void Add(Order order);
 }
 

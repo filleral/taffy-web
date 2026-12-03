@@ -13,14 +13,14 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     <div class="top">
       <div>
         <p class="eyebrow">{{ today | date: 'EEEE d MMMM' }}</p>
-        <h1>Hola, <em class="serif">{{ auth.firstName() }}</em></h1>
+        <h1>Hola, <em class="script">{{ auth.firstName() }}</em></h1>
       </div>
-      <a class="btn btn-red" routerLink="/admin/pedidos">Ver pedidos en vivo →</a>
+      <a class="btn btn-brand" routerLink="/admin/pedidos">Ver pedidos en vivo →</a>
     </div>
 
     @if (data(); as d) {
       <div class="kpis">
-        <div class="kpi red">
+        <div class="kpi brand">
           <p class="eyebrow">Ventas de hoy</p>
           <p class="v">{{ d.salesToday | money }}</p>
         </div>
@@ -32,7 +32,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
           <p class="eyebrow">Ticket promedio</p>
           <p class="v">{{ d.averageTicket | money }}</p>
         </div>
-        <div class="kpi mustard">
+        <div class="kpi sun">
           <p class="eyebrow">Por atender</p>
           <p class="v">{{ d.pendingOrders }}</p>
         </div>
@@ -85,28 +85,28 @@ import { MoneyPipe } from '../../../shared/money.pipe';
   styleUrls: ['../admin.scss'],
   styles: `
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; margin-bottom: 1.6rem; }
-    .kpi { padding: 1.4rem; border: 2px solid var(--ink); border-radius: var(--radius); background: #fffaf1; box-shadow: var(--shadow-hard); }
+    .kpi { padding: 1.4rem; border: 2px solid var(--cocoa); border-radius: var(--radius); background: #fffdf9; box-shadow: var(--shadow-hard); }
     .kpi .v { font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 800; letter-spacing: -.04em; margin-top: .4rem; }
-    .kpi.red { background: var(--red); color: var(--paper); }
-    .kpi.red .eyebrow { color: var(--mustard); }
-    .kpi.mustard { background: var(--mustard); }
+    .kpi.brand { background: var(--brand); color: var(--cream); }
+    .kpi.brand .eyebrow { color: var(--sun); }
+    .kpi.sun { background: var(--sun); }
     .two { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.2rem; }
     .ph { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.2rem; }
     .ph h2 { font-size: 1.5rem; }
-    .small { font-size: .8rem; color: var(--ink-soft); }
+    .small { font-size: .8rem; color: var(--cocoa-soft); }
     .chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: .8rem; align-items: end; height: 240px; }
     .bar-col { display: grid; grid-template-rows: auto 1fr auto; height: 100%; gap: .3rem; text-align: center; }
     .bar-col > .bar { align-self: end; }
-    .bar { min-height: 4px; border: 2px solid var(--ink); border-radius: 8px 8px 2px 2px; background: var(--paper-2); transition: height .6s var(--ease); }
-    .bar.today { background: var(--red); }
-    .bar-val { font-size: .68rem; color: var(--ink-soft); }
+    .bar { min-height: 4px; border: 2px solid var(--cocoa); border-radius: 8px 8px 2px 2px; background: var(--blush); transition: height .6s var(--ease); }
+    .bar.today { background: var(--brand); }
+    .bar-val { font-size: .68rem; color: var(--cocoa-soft); }
     .bar-lbl { font-size: .7rem; text-transform: uppercase; }
     .top5 { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
     .top5 li { display: grid; grid-template-columns: 32px 1fr auto auto; gap: .8rem; align-items: center; font-size: .92rem; }
-    .rank { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 800; font-size: .85rem; }
+    .rank { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cocoa); color: var(--cream); font-weight: 800; font-size: .85rem; }
     .pname { font-weight: 600; }
     .strong { font-weight: 700; }
-    .muted { color: var(--ink-soft); }
+    .muted { color: var(--cocoa-soft); }
     @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
   `,
 })

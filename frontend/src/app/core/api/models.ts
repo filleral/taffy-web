@@ -106,6 +106,13 @@ export interface Dashboard {
   topProducts: { name: string; units: number; revenue: number }[];
 }
 
+export interface Loyalty {
+  stamps: number;
+  stampsPerReward: number;
+  rewardsEarned: number;
+  minimumPurchase: number;
+}
+
 export interface AdminUser {
   id: string;
   fullName: string;

@@ -67,7 +67,7 @@ function passwordPolicy(control: AbstractControl<string>): ValidationErrors | nu
           </div>
           <span class="hint">{{ form.controls.password.errors?.['policy'] ?? 'Buena contraseña.' }}</span>
 
-          <button class="btn btn-red btn-block" type="submit" [disabled]="loading()">
+          <button class="btn btn-brand btn-block" type="submit" [disabled]="loading()">
             {{ loading() ? 'Creando…' : 'Crear cuenta' }}
           </button>
 

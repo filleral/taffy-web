@@ -13,9 +13,9 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     <div class="top">
       <div>
         <p class="eyebrow">En vivo · se actualiza cada 15 s</p>
-        <h1>Pedidos <em class="serif">en cocina</em></h1>
+        <h1>Pedidos <em class="script">en cocina</em></h1>
       </div>
-      <button class="btn btn-paper btn-sm" type="button" (click)="load()" [disabled]="loading()">
+      <button class="btn btn-cream btn-sm" type="button" (click)="load()" [disabled]="loading()">
         {{ loading() ? 'Actualizando…' : '↻ Actualizar' }}
       </button>
     </div>
@@ -47,7 +47,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
                 @if (o.address) { <p class="addr">📍 {{ o.address }}</p> }
                 <div class="acts">
                   @if (next[o.status]; as n) {
-                    <button class="btn btn-sm btn-mustard" type="button" (click)="move(o, n)" [disabled]="busy() === o.id">
+                    <button class="btn btn-sm btn-sun" type="button" (click)="move(o, n)" [disabled]="busy() === o.id">
                       {{ labels[n] }} →
                     </button>
                   }
@@ -67,29 +67,29 @@ import { MoneyPipe } from '../../../shared/money.pipe';
   styleUrls: ['../admin.scss'],
   styles: `
     .board { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 1rem; overflow-x: auto; padding-bottom: 1rem; }
-    .col { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-2); min-height: 60vh; display: flex; flex-direction: column; }
-    .col header { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem; border-bottom: 2px solid var(--ink); border-radius: 16px 16px 0 0; background: #fffaf1; }
-    .col-Pending header { background: var(--mustard); }
-    .col-Preparing header { background: var(--red); color: var(--paper); }
-    .col-Ready header { background: var(--green); color: var(--paper); }
+    .col { border: 2px solid var(--cocoa); border-radius: var(--radius); background: var(--blush); min-height: 60vh; display: flex; flex-direction: column; }
+    .col header { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem; border-bottom: 2px solid var(--cocoa); border-radius: 16px 16px 0 0; background: #fffdf9; }
+    .col-Pending header { background: var(--sun); }
+    .col-Preparing header { background: var(--brand); color: var(--cream); }
+    .col-Ready header { background: var(--green); color: var(--cream); }
     h2 { font-size: 1.25rem; }
-    .count { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 700; }
+    .count { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: var(--cocoa); color: var(--cream); font-weight: 700; }
     .cards { display: grid; gap: .8rem; padding: .8rem; align-content: start; }
-    .ticket { background: #fffdf7; border: 2px solid var(--ink); border-radius: 10px; padding: .9rem; display: grid; gap: .55rem; animation: rise .3s var(--ease); }
+    .ticket { background: #fffefb; border: 2px solid var(--cocoa); border-radius: 10px; padding: .9rem; display: grid; gap: .55rem; animation: rise .3s var(--ease); }
     .t-head { display: flex; justify-content: space-between; align-items: baseline; }
     .n { font-weight: 700; font-size: 1.15rem; }
-    .t { font-size: .75rem; color: var(--ink-soft); }
+    .t { font-size: .75rem; color: var(--cocoa-soft); }
     .who { font-weight: 700; font-size: .92rem; display: flex; gap: .5rem; flex-wrap: wrap; }
     .who a { font-weight: 400; font-size: .8rem; }
     ul { list-style: none; padding: .5rem 0; margin: 0; border-block: 1px dashed var(--line); font-size: .82rem; display: grid; gap: .2rem; }
-    .note { font-family: var(--font-serif); font-style: italic; font-size: 1.05rem; background: var(--mustard-soft); padding: .3rem .5rem; border-radius: 6px; }
+    .note { font-family: var(--font-script); font-style: italic; font-size: 1.05rem; background: var(--sun-soft); padding: .3rem .5rem; border-radius: 6px; }
     .meta { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
-    .tag.deliv { background: var(--red); color: var(--paper); }
-    .tag.plain { background: var(--paper); }
+    .tag.deliv { background: var(--brand); color: var(--cream); }
+    .tag.plain { background: var(--cream); }
     .total { margin-left: auto; font-weight: 700; }
     .addr { font-size: .82rem; }
     .acts { display: flex; gap: .4rem; flex-wrap: wrap; }
-    .empty { text-align: center; color: var(--ink-soft); font-size: .8rem; padding: 2rem 0; }
+    .empty { text-align: center; color: var(--cocoa-soft); font-size: .8rem; padding: 2rem 0; }
   `,
 })
 export default class OrdersBoard {

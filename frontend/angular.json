@@ -30,9 +30,9 @@
               }
             ],
             "styles": [
-              "@fontsource-variable/bricolage-grotesque/opsz.css",
-              "@fontsource/instrument-serif/latin-400.css",
-              "@fontsource/instrument-serif/latin-400-italic.css",
+              "@fontsource-variable/fredoka/index.css",
+              "@fontsource-variable/nunito/index.css",
+              "@fontsource/caveat/latin-700.css",
               "@fontsource/jetbrains-mono/latin-400.css",
               "@fontsource/jetbrains-mono/latin-700.css",
               "src/styles.scss"

@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminUser, Category, CreateOrder, Dashboard, Menu, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
+  AdminUser, Category, CreateOrder, Dashboard, Loyalty, Menu, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
 } from './models';
 
 /** Único punto de acceso HTTP a la API (SRP). Los componentes nunca usan HttpClient directamente. */
@@ -27,6 +27,10 @@ export class ApiService {
 
   myOrders(): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.base}/orders/mine`);
+  }
+
+  loyalty(): Observable<Loyalty> {
+    return this.http.get<Loyalty>(`${this.base}/orders/loyalty`);
   }
 
   cancelOrder(id: string): Observable<Order> {

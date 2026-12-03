@@ -1,40 +1,52 @@
 <!-- ============ HERO ============ -->
 <section class="hero">
+  <div class="blob b1" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="checker-corner" aria-hidden="true"></div>
+
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow">Comida callejera · Pedidos en línea</p>
+      <p class="pill"><span class="heart"></span> {{ brand.city }} · Barrio El Bosque</p>
       <h1>
-        <span class="l1">Antojo</span>
-        <span class="l2">de <em class="serif">esquina,</em></span>
-        <span class="l3">sabor de <mark>casa.</mark></span>
+        <span class="l1">Tu antojo</span>
+        <span class="l2">favorito,</span>
+        <span class="l3 script">ahora en la puerta de tu casa</span>
       </h1>
       <p class="lead">
-        Empanadas crocantes, hamburguesas, patacones, salchipapas y combos para compartir.
+        Empanadas crocantes, arepas con queso, hamburguesas, patacones, salchipapas y DoriLocos.
         Arma tu pedido aquí y lo recoges o te lo llevamos.
       </p>
       <div class="cta">
-        <a class="btn btn-red" routerLink="/menu">Ver el menú completo →</a>
-        <span class="pay mono">Efectivo · Nequi · Llave Nu</span>
+        <a class="btn btn-brand" routerLink="/menu">Pedir en línea →</a>
+        <a class="btn btn-cream wa" [href]="wa" target="_blank" rel="noopener noreferrer">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M16.7 14.2c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1l-.8 1c-.2.2-.3.2-.6.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4 5.2 5.2 0 0 0 3.2.7 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
+          Pedir por WhatsApp
+        </a>
       </div>
+      <p class="hours"><b>{{ brand.hours }}</b> · {{ brand.closed }}</p>
     </div>
 
     <div class="hero-art">
-      <div class="sun" aria-hidden="true"></div>
       @if (hero(); as p) {
-        <article class="ticket">
-          <p class="mono kicker">★ Nuevo en la casa</p>
-          <app-food-icon name="combo" [size]="120" />
+        <article class="promo">
+          <p class="promo-kicker">Promoción</p>
           <h2>{{ p.name }}</h2>
-          <p class="serif desc">{{ p.description }}</p>
-          <div class="ticket-foot">
-            <span class="price">{{ p.price | money }}</span>
-            <button class="btn btn-mustard" type="button" (click)="cart.add(p)">Lo quiero</button>
+          <p class="script promo-sub">¡El plan perfecto para compartir!</p>
+          <div class="photo">
+            <img src="/img/combo-pareja.webp" alt="Combo Pareja: 2 hamburguesas, 2 papas a la francesa y 2 gaseosas" width="900" height="513" fetchpriority="high">
           </div>
-          @if (p.badge) { <span class="sticker save">{{ p.badge }}</span> }
+          <ul class="includes">
+            <li><b>2</b> Hamburguesas</li>
+            <li><b>2</b> Papas a la francesa</li>
+            <li><b>2</b> Gaseosas</li>
+          </ul>
+          <button class="btn btn-brand btn-block" type="button" (click)="cart.add(p)">Lo quiero · {{ p.price | money }}</button>
+          <div class="burst" aria-hidden="true"><span>Solo</span><b>{{ p.price | money }}</b></div>
         </article>
       } @else {
-        <div class="ticket skeleton" style="height: 420px"></div>
+        <div class="promo skeleton" style="height: 560px"></div>
       }
+      <img class="mascot" src="/img/logo.webp" alt="" width="180" height="180" aria-hidden="true">
     </div>
   </div>
 </section>
@@ -44,7 +56,7 @@
   <div class="track">
     @for (round of [1, 2]; track round) {
       @for (word of ticker; track word) {
-        <span>{{ word }}</span><span class="star">✸</span>
+        <span>{{ word }}</span><span class="heart"></span>
       }
     }
   </div>
@@ -53,13 +65,13 @@
 <!-- ============ DESTACADOS ============ -->
 <section class="wrap section">
   <header class="sec-head">
-    <p class="eyebrow">01 — Los que más salen</p>
-    <h2>Favoritos <em class="serif">de la casa</em></h2>
+    <p class="eyebrow">Los que más salen</p>
+    <h2>Favoritos <span class="script accent">de la casa</span></h2>
   </header>
 
   @if (store.loading() && !store.menu()) {
     <div class="grid4">
-      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 340px"></div> }
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 360px"></div> }
     </div>
   } @else if (store.error()) {
     <div class="card errbox">
@@ -80,8 +92,8 @@
 <section class="index-sec">
   <div class="wrap">
     <header class="sec-head light">
-      <p class="eyebrow">02 — La carta</p>
-      <h2>¿Qué se te <em class="serif">antoja</em> hoy?</h2>
+      <p class="eyebrow">La carta</p>
+      <h2>¿Qué se te <span class="script accent">antoja</span> hoy?</h2>
     </header>
     <ol class="index">
       @for (c of store.categories(); track c.id; let i = $index) {
@@ -99,11 +111,49 @@
   </div>
 </section>
 
+<!-- ============ TARJETA DE SELLOS ============ -->
+<section class="wrap section loyalty">
+  <div class="loyalty-copy">
+    <p class="eyebrow">Queremos agradecer tu fidelidad</p>
+    <h2>Tarjeta <span class="script accent">de sellos</span></h2>
+    <ol class="lsteps">
+      <li><span class="n">1</span><p>Cada pedido de <b>más de {{ 30000 | money }}</b> te da un sello.</p></li>
+      <li><span class="n sun">2</span><p>Reúne <b>5 sellos</b>.</p></li>
+      <li><span class="n">3</span><p>Disfruta una <b>hamburguesa totalmente gratis</b>, hecha con mucho cariño para ti.</p></li>
+    </ol>
+    <p class="fine">Si pides aquí con tu cuenta, tus sellos se suman solos en <a routerLink="/mis-pedidos">Mis pedidos</a>.</p>
+  </div>
+  <div class="stamp-card" aria-hidden="true">
+    <p class="sc-title">Tarjeta de <span class="script">Sellos</span></p>
+    <div class="stamps">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <span class="stamp" [class.on]="i <= 3"><app-food-icon name="burger" [size]="34" /></span>
+      }
+    </div>
+    <p class="sc-foot mono">5 sellos = 1 hamburguesa gratis</p>
+  </div>
+</section>
+
+<!-- ============ PEDIDOS GRANDES ============ -->
+<section class="events">
+  <div class="wrap events-grid">
+    <div class="events-photo">
+      <img src="/img/empanadas-evento.webp" alt="Bandeja con empanadas empacadas para un evento" loading="lazy" width="640" height="670">
+    </div>
+    <div class="events-copy">
+      <p class="eyebrow">Reuniones, celebraciones y eventos</p>
+      <h2>¡Pedidos grandes <span class="script">de empanadas!</span></h2>
+      <p>Preparamos tus pedidos especiales y también <b>desayunos sorpresa</b>. Cuéntanos cuántas personas son y te armamos la cotización.</p>
+      <a class="btn btn-sun" [href]="waEvents" target="_blank" rel="noopener noreferrer">Cotizar por WhatsApp →</a>
+    </div>
+  </div>
+</section>
+
 <!-- ============ CÓMO PEDIR ============ -->
 <section class="wrap section">
   <header class="sec-head">
-    <p class="eyebrow">03 — Fácil</p>
-    <h2>Pedir es <em class="serif">así de simple</em></h2>
+    <p class="eyebrow">Fácil y rápido</p>
+    <h2>Pedir es <span class="script accent">así de simple</span></h2>
   </header>
   <div class="steps">
     <div class="step card">
@@ -112,33 +162,37 @@
       <p>Arma tu pedido desde el menú. Ves el total en todo momento.</p>
     </div>
     <div class="step card tilt-r">
-      <span class="n">2</span>
+      <span class="n sun">2</span>
       <h3>Confirma</h3>
       <p>Crea tu cuenta en segundos, escoge recoger o domicilio y cómo pagas.</p>
     </div>
     <div class="step card tilt-l">
       <span class="n">3</span>
       <h3>Disfruta</h3>
-      <p>Sigue el estado de tu pedido: recibido, en cocina, listo.</p>
+      <p>Sigue tu pedido en vivo: recibido, en cocina, listo.</p>
     </div>
   </div>
 </section>
 
-<!-- ============ INFO ============ -->
-<section class="wrap section info">
-  <div class="info-card red">
-    <p class="eyebrow">Horario</p>
-    <p class="big">Martes a domingo</p>
-    <p class="serif">Los lunes descansamos.</p>
+<!-- ============ VISÍTANOS ============ -->
+<section class="wrap section visit">
+  <div class="visit-photo">
+    <img src="/img/local.webp" alt="Local de Comidas Taffy" loading="lazy" width="544" height="470">
+    <span class="sticker">¡Te esperamos!</span>
   </div>
-  <div class="info-card mustard">
-    <p class="eyebrow">Domicilio</p>
-    <p class="big">$5.000</p>
-    <p class="serif">O recoges sin costo.</p>
-  </div>
-  <div class="info-card ink">
-    <p class="eyebrow">Pagos</p>
-    <p class="big">Efectivo, Nequi o Llave Nu</p>
-    <p class="serif">Como te quede fácil.</p>
+  <div class="visit-info">
+    <p class="eyebrow">Visítanos</p>
+    <h2>{{ brand.address }}</h2>
+    <p class="script big">{{ brand.neighborhood }}, {{ brand.city }}</p>
+    <div class="facts">
+      <div><p class="eyebrow">Horario</p><p><b>{{ brand.hours }}</b></p><p class="muted">{{ brand.closed }}</p></div>
+      <div><p class="eyebrow">Domicilios</p>
+        @for (w of brand.whatsapp; track w.number; let i = $index) {
+          <p><a [href]="waLink(i)" target="_blank" rel="noopener noreferrer"><b>{{ w.label }}</b></a></p>
+        }
+      </div>
+      <div><p class="eyebrow">Pagos</p><p><b>{{ brand.payments }}</b></p><p class="muted">Domicilio {{ brand.deliveryFee | money }}</p></div>
+    </div>
+    <a class="btn btn-cream" [href]="brand.mapsUrl" target="_blank" rel="noopener noreferrer">Cómo llegar →</a>
   </div>
 </section>

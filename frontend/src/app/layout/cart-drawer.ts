@@ -15,7 +15,7 @@ import { MoneyPipe } from '../shared/money.pipe';
       <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
         <div class="ticket">
           <header>
-            <p class="mono small">TAFFY · COMANDA</p>
+            <p class="mono small">COMIDAS TAFFY · COMANDA</p>
             <h2 id="cart-title">Tu pedido</h2>
             <p class="mono small">{{ today }}</p>
             <button class="close" type="button" (click)="close()" aria-label="Cerrar">✕</button>
@@ -23,9 +23,9 @@ import { MoneyPipe } from '../shared/money.pipe';
 
           @if (cart.lines().length === 0) {
             <div class="empty">
-              <p class="serif big">Todavía no hay nada aquí.</p>
+              <p class="script big">Todavía no hay nada aquí.</p>
               <p>Agrega algo rico del menú.</p>
-              <button class="btn btn-mustard" type="button" (click)="goMenu()">Ver el menú</button>
+              <button class="btn btn-sun" type="button" (click)="goMenu()">Ver el menú</button>
             </div>
           } @else {
             <ul class="lines">
@@ -54,7 +54,7 @@ import { MoneyPipe } from '../shared/money.pipe';
               <div class="grand"><span>TOTAL</span><span>{{ cart.subtotal() | money }}</span></div>
             </div>
 
-            <button class="btn btn-red btn-block" type="button" (click)="checkout()">
+            <button class="btn btn-brand btn-block" type="button" (click)="checkout()">
               Confirmar pedido · {{ items() }}
             </button>
             <button class="link" type="button" (click)="cart.clear()">Vaciar pedido</button>
@@ -65,46 +65,46 @@ import { MoneyPipe } from '../shared/money.pipe';
     }
   `,
   styles: `
-    .scrim { position: fixed; inset: 0; background: rgba(27,15,10,.45); z-index: 60; animation: fade .2s; }
+    .scrim { position: fixed; inset: 0; background: rgba(58,30,18,.45); z-index: 60; animation: fade .2s; }
     .drawer {
       position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(440px, 100%);
       padding: 1rem; overflow-y: auto; animation: slide .35s var(--ease);
     }
     .ticket {
-      position: relative; background: #fffdf7; padding: 1.6rem 1.4rem 2.2rem;
-      border: 2px solid var(--ink); border-bottom: none; box-shadow: var(--shadow-hard-lg);
+      position: relative; background: #fffefb; padding: 1.6rem 1.4rem 2.2rem;
+      border: 2px solid var(--cocoa); border-bottom: none; box-shadow: var(--shadow-hard-lg);
       font-family: var(--font-mono); min-height: calc(100% - 20px);
     }
     .ticket::after {
       content: ''; position: absolute; left: -2px; right: -2px; bottom: -14px; height: 14px;
-      background: linear-gradient(135deg, #fffdf7 50%, transparent 50%) 0 0 / 14px 14px,
-                  linear-gradient(-135deg, #fffdf7 50%, transparent 50%) 0 0 / 14px 14px;
+      background: linear-gradient(135deg, #fffefb 50%, transparent 50%) 0 0 / 14px 14px,
+                  linear-gradient(-135deg, #fffefb 50%, transparent 50%) 0 0 / 14px 14px;
     }
-    header { text-align: center; border-bottom: 2px dashed var(--ink); padding-bottom: 1rem; margin-bottom: 1rem; position: relative; }
+    header { text-align: center; border-bottom: 2px dashed var(--cocoa); padding-bottom: 1rem; margin-bottom: 1rem; position: relative; }
     h2 { font-family: var(--font-display); font-size: 2.2rem; margin: .3rem 0; }
-    .small { font-size: .72rem; letter-spacing: .15em; color: var(--ink-soft); }
+    .small { font-size: .72rem; letter-spacing: .15em; color: var(--cocoa-soft); }
     .close {
       position: absolute; top: -.6rem; right: -.4rem; width: 36px; height: 36px; border-radius: 50%;
-      border: 2px solid var(--ink); background: var(--paper); cursor: pointer; font-weight: 700;
+      border: 2px solid var(--cocoa); background: var(--cream); cursor: pointer; font-weight: 700;
     }
     .empty { text-align: center; display: grid; gap: .8rem; justify-items: center; padding: 2rem 0; font-family: var(--font-display); }
     .big { font-size: 1.6rem; }
     .lines { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
     .line-top { display: flex; align-items: baseline; gap: .5rem; font-size: .92rem; }
     .name { font-weight: 700; }
-    .leader { flex: 1; border-bottom: 2px dotted var(--ink-soft); transform: translateY(-4px); }
+    .leader { flex: 1; border-bottom: 2px dotted var(--cocoa-soft); transform: translateY(-4px); }
     .qty { display: flex; align-items: center; gap: .6rem; margin-top: .35rem; }
     .qty button {
-      width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--ink);
-      background: var(--paper); cursor: pointer; font-weight: 800; line-height: 1;
+      width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--cocoa);
+      background: var(--cream); cursor: pointer; font-weight: 800; line-height: 1;
     }
-    .qty button:hover { background: var(--mustard); }
-    .unit { color: var(--ink-soft); font-size: .8rem; }
-    .totals { border-top: 2px dashed var(--ink); margin: 1.4rem 0 1.2rem; padding-top: 1rem; display: grid; gap: .4rem; font-size: .9rem; }
+    .qty button:hover { background: var(--sun); }
+    .unit { color: var(--cocoa-soft); font-size: .8rem; }
+    .totals { border-top: 2px dashed var(--cocoa); margin: 1.4rem 0 1.2rem; padding-top: 1rem; display: grid; gap: .4rem; font-size: .9rem; }
     .totals div { display: flex; justify-content: space-between; }
-    .muted { color: var(--ink-soft); font-size: .78rem; }
-    .grand { font-weight: 700; font-size: 1.15rem; border-top: 2px solid var(--ink); padding-top: .6rem; margin-top: .3rem; }
-    .link { display: block; margin: .9rem auto 0; background: none; border: none; text-decoration: underline; cursor: pointer; color: var(--ink-soft); font-family: var(--font-mono); font-size: .8rem; }
+    .muted { color: var(--cocoa-soft); font-size: .78rem; }
+    .grand { font-weight: 700; font-size: 1.15rem; border-top: 2px solid var(--cocoa); padding-top: .6rem; margin-top: .3rem; }
+    .link { display: block; margin: .9rem auto 0; background: none; border: none; text-decoration: underline; cursor: pointer; color: var(--cocoa-soft); font-family: var(--font-mono); font-size: .8rem; }
     .thanks { text-align: center; margin-top: 2rem; }
     @keyframes slide { from { transform: translateX(105%); } }
     @keyframes fade { from { opacity: 0; } }

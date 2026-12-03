@@ -1,32 +1,35 @@
 /* =========================================================
-   TAFFY · Sistema visual
-   Dirección: cartel de comida callejera colombiana.
-   Crema de papel, rojo salsa, mostaza, tinta. Mantel de cuadros.
+   COMIDAS TAFFY · Sistema visual
+   Basado en la marca: fucsia, amarillo sol, café cacao y crema.
+   Cuadros rosados del mantel, corazones y letra a mano.
    ========================================================= */
 
 :root {
-  --paper: #fff4e2;
-  --paper-2: #f8e6c8;
-  --ink: #1b0f0a;
-  --ink-soft: #5b4636;
-  --red: #a51d1a;
-  --red-deep: #7c1210;
-  --mustard: #f2b705;
-  --mustard-soft: #ffe08a;
-  --green: #2f6b3a;
-  --line: rgba(27, 15, 10, 0.14);
+  --cream: #fff8ee;
+  --blush: #fde3ee;
+  --cocoa: #3a1e12;
+  --cocoa-soft: #6e4a3a;
+  --brand: #e0157a;
+  --brand-deep: #a90f5b;
+  --brand-soft: #f9b8d3;
+  --sun: #f9c80e;
+  --sun-soft: #ffe79a;
+  --green: #2e9e5b;
+  --line: rgba(58, 30, 18, 0.14);
 
-  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-display: 'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif;
+  --font-body: 'Nunito Variable', system-ui, sans-serif;
+  --font-script: 'Caveat', 'Comic Sans MS', cursive;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --radius: 18px;
-  --radius-sm: 10px;
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-hard-lg: 8px 8px 0 var(--ink);
+  --radius: 24px;
+  --radius-sm: 14px;
+  --shadow-hard: 4px 4px 0 var(--cocoa);
+  --shadow-hard-lg: 8px 8px 0 var(--cocoa);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --checker: repeating-conic-gradient(var(--red) 0 25%, var(--paper) 0 50%) 0 0 / 22px 22px;
+  --checker: repeating-conic-gradient(var(--brand) 0 25%, var(--cream) 0 50%) 0 0 / 22px 22px;
+  --checker-soft: repeating-conic-gradient(var(--brand-soft) 0 25%, transparent 0 50%) 0 0 / 26px 26px;
 
   color-scheme: light;
 }
@@ -46,9 +49,9 @@ body {
   margin: 0;
   overflow-x: clip;
   min-height: 100dvh;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-display);
+  background: var(--cream);
+  color: var(--cocoa);
+  font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -68,8 +71,9 @@ body::before {
 
 h1, h2, h3, h4 {
   margin: 0;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 0.95;
 }
 
@@ -89,21 +93,21 @@ button, input, select, textarea {
 }
 
 ::selection {
-  background: var(--mustard);
-  color: var(--ink);
+  background: var(--sun);
+  color: var(--cocoa);
 }
 
 :focus-visible {
-  outline: 3px solid var(--mustard);
+  outline: 3px solid var(--sun);
   outline-offset: 3px;
   border-radius: 6px;
 }
 
-.serif {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: -0.01em;
+.script {
+  font-family: var(--font-script);
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0;
 }
 
 .mono { font-family: var(--font-mono); }
@@ -118,7 +122,7 @@ button, input, select, textarea {
   font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--cocoa-soft);
 }
 
 .checker-strip {
@@ -128,18 +132,19 @@ button, input, select, textarea {
 
 /* ---------- Botones ---------- */
 .btn {
-  --bg: var(--ink);
-  --fg: var(--paper);
+  --bg: var(--cocoa);
+  --fg: var(--cream);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   padding: 0.85rem 1.4rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--cocoa);
   border-radius: 999px;
   background: var(--bg);
   color: var(--fg);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 1rem;
   text-decoration: none;
   cursor: pointer;
@@ -147,14 +152,14 @@ button, input, select, textarea {
   transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease), background 0.2s;
   white-space: nowrap;
 
-  &:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
-  &:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  &:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--cocoa); }
+  &:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--cocoa); }
   &:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: var(--shadow-hard); }
 
-  &.btn-red { --bg: var(--red); --fg: var(--paper); }
-  &.btn-mustard { --bg: var(--mustard); --fg: var(--ink); }
-  &.btn-paper { --bg: var(--paper); --fg: var(--ink); }
-  &.btn-ghost { --bg: transparent; --fg: var(--ink); box-shadow: none; &:hover { background: var(--paper-2); transform: none; } }
+  &.btn-brand { --bg: var(--brand); --fg: var(--cream); }
+  &.btn-sun { --bg: var(--sun); --fg: var(--cocoa); }
+  &.btn-cream { --bg: var(--cream); --fg: var(--cocoa); }
+  &.btn-ghost { --bg: transparent; --fg: var(--cocoa); box-shadow: none; &:hover { background: var(--blush); transform: none; } }
   &.btn-sm { padding: 0.5rem 0.9rem; font-size: 0.875rem; }
   &.btn-block { width: 100%; }
 }
@@ -175,9 +180,9 @@ button, input, select, textarea {
   input, select, textarea {
     width: 100%;
     padding: 0.85rem 1rem;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--cocoa);
     border-radius: var(--radius-sm);
-    background: #fffaf1;
+    background: #fffdf9;
     transition: box-shadow 0.15s, transform 0.15s;
 
     &:focus {
@@ -186,17 +191,17 @@ button, input, select, textarea {
       transform: translate(-1px, -1px);
     }
 
-    &.ng-invalid.ng-touched { border-color: var(--red); background: #fff0ec; }
+    &.ng-invalid.ng-touched { border-color: var(--brand); background: #fff0f6; }
   }
 
-  .hint { font-size: 0.8rem; color: var(--ink-soft); }
-  .error { font-size: 0.82rem; color: var(--red); font-weight: 600; }
+  .hint { font-size: 0.8rem; color: var(--cocoa-soft); }
+  .error { font-size: 0.82rem; color: var(--brand); font-weight: 600; }
 }
 
 /* ---------- Tarjetas y etiquetas ---------- */
 .card {
-  background: #fffaf1;
-  border: 2px solid var(--ink);
+  background: #fffdf9;
+  border: 2px solid var(--cocoa);
   border-radius: var(--radius);
   box-shadow: var(--shadow-hard);
 }
@@ -206,22 +211,22 @@ button, input, select, textarea {
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--cocoa);
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--mustard);
+  background: var(--sun);
 }
 
 .sticker {
   display: inline-grid;
   place-items: center;
   padding: 0.5rem 0.9rem;
-  background: var(--mustard);
-  border: 2px solid var(--ink);
+  background: var(--sun);
+  border: 2px solid var(--cocoa);
   border-radius: 14px;
   font-weight: 800;
   transform: rotate(-4deg);
@@ -241,7 +246,7 @@ button, input, select, textarea {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--paper-2) 25%, #fff 50%, var(--paper-2) 75%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--blush) 25%, #fff 50%, var(--blush) 75%) 0 0 / 200% 100%;
   animation: shimmer 1.2s infinite linear;
   border-radius: var(--radius-sm);
 }
@@ -260,4 +265,14 @@ button, input, select, textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Corazón decorativo (marca Taffy) */
+.heart {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.3 5.3 3.2 1.7-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.3 5.3 3.2 1.7-1.9 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
 }

@@ -16,16 +16,16 @@ form {
   gap: 1.1rem;
 
   h1 { font-size: clamp(2.6rem, 5vw, 3.6rem); }
-  .sub { color: var(--ink-soft); margin-top: -0.4rem; }
+  .sub { color: var(--cocoa-soft); margin-top: -0.4rem; }
 }
 
-.alt { text-align: center; color: var(--ink-soft); font-size: 0.95rem; a { color: var(--red); font-weight: 700; } }
+.alt { text-align: center; color: var(--cocoa-soft); font-size: 0.95rem; a { color: var(--brand); font-weight: 700; } }
 
 .server-error {
   padding: 0.8rem 1rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--cocoa);
   border-radius: var(--radius-sm);
-  background: #ffe1db;
+  background: #ffe3ef;
   font-weight: 600;
 }
 
@@ -45,8 +45,8 @@ form {
 }
 
 .meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 0.3rem; }
-.meter span { height: 5px; border-radius: 3px; background: var(--paper-2); }
-.meter span.on { background: var(--red); }
+.meter span { height: 5px; border-radius: 3px; background: var(--blush); }
+.meter span.on { background: var(--brand); }
 .meter.lvl-3 span.on, .meter.lvl-4 span.on { background: var(--green); }
 
 @media (max-width: 860px) {
@@ -54,4 +54,4 @@ form {
 }
 
 /* Texto proyectado dentro del póster */
-app-auth-poster em { color: var(--mustard); font-family: var(--font-serif); font-weight: 400; }
+app-auth-poster em { color: var(--sun); font-family: var(--font-script); font-weight: 400; }

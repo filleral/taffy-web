@@ -1,6 +1,6 @@
 .page { padding: 3rem 0 6rem; }
 
-h1 { font-size: clamp(2.8rem, 7vw, 5rem); margin: 0.5rem 0 2.5rem; em { color: var(--red); } }
+h1 { font-size: clamp(2.8rem, 7vw, 5rem); margin: 0.5rem 0 2.5rem; em { color: var(--brand); } }
 
 .empty { padding: 2.5rem; display: grid; gap: 1rem; justify-items: start; }
 .big { font-size: 2rem; }
@@ -30,22 +30,22 @@ legend {
     display: grid;
     gap: 0.2rem;
     padding: 1.1rem 1.2rem;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--cocoa);
     border-radius: var(--radius-sm);
-    background: #fffaf1;
+    background: #fffdf9;
     transition: transform 0.15s var(--ease), box-shadow 0.15s, background 0.15s;
   }
 
   b { font-size: 1.05rem; }
-  small { color: var(--ink-soft); font-family: var(--font-mono); font-size: 0.75rem; }
+  small { color: var(--cocoa-soft); font-family: var(--font-mono); font-size: 0.75rem; }
 
   input:checked + .opt-body {
-    background: var(--mustard);
+    background: var(--sun);
     box-shadow: var(--shadow-hard);
     transform: translate(-2px, -2px);
   }
 
-  input:focus-visible + .opt-body { outline: 3px solid var(--red); outline-offset: 2px; }
+  input:focus-visible + .opt-body { outline: 3px solid var(--brand); outline-offset: 2px; }
 }
 
 .reveal { animation: rise 0.3s var(--ease); }
@@ -54,12 +54,12 @@ legend {
   position: sticky;
   top: 96px;
   padding: 1.6rem;
-  background: #fffdf7;
-  border: 2px solid var(--ink);
+  background: #fffefb;
+  border: 2px solid var(--cocoa);
   box-shadow: var(--shadow-hard-lg);
   border-radius: 4px;
 
-  .small { font-size: 0.72rem; letter-spacing: 0.18em; color: var(--ink-soft); }
+  .small { font-size: 0.72rem; letter-spacing: 0.18em; color: var(--cocoa-soft); }
 
   ul { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.5rem; }
 
@@ -71,13 +71,13 @@ legend {
   gap: 0.4rem;
   padding-top: 1rem;
   margin-bottom: 1.4rem;
-  border-top: 2px dashed var(--ink);
+  border-top: 2px dashed var(--cocoa);
   font-size: 0.9rem;
   div { display: flex; justify-content: space-between; }
-  .grand { font-size: 1.3rem; font-weight: 700; padding-top: 0.6rem; border-top: 2px solid var(--ink); }
+  .grand { font-size: 1.3rem; font-weight: 700; padding-top: 0.6rem; border-top: 2px solid var(--cocoa); }
 }
 
-.fine { margin-top: 0.9rem; font-size: 0.78rem; color: var(--ink-soft); text-align: center; }
+.fine { margin-top: 0.9rem; font-size: 0.78rem; color: var(--cocoa-soft); text-align: center; }
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }

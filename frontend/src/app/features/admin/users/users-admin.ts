@@ -14,7 +14,7 @@ import { ToastService } from '../../../core/ui/toast.service';
     <div class="top">
       <div>
         <p class="eyebrow">{{ page()?.totalCount ?? 0 }} cuentas</p>
-        <h1>Usuarios <em class="serif">y accesos</em></h1>
+        <h1>Usuarios <em class="script">y accesos</em></h1>
       </div>
     </div>
 
@@ -53,15 +53,15 @@ import { ToastService } from '../../../core/ui/toast.service';
 
     @if ((page()?.totalPages ?? 0) > 1) {
       <div class="pager">
-        <button class="btn btn-sm btn-paper" type="button" [disabled]="pageNo() <= 1" (click)="go(pageNo() - 1)">← Anterior</button>
+        <button class="btn btn-sm btn-cream" type="button" [disabled]="pageNo() <= 1" (click)="go(pageNo() - 1)">← Anterior</button>
         <span class="mono">{{ pageNo() }} / {{ page()?.totalPages }}</span>
-        <button class="btn btn-sm btn-paper" type="button" [disabled]="pageNo() >= (page()?.totalPages ?? 1)" (click)="go(pageNo() + 1)">Siguiente →</button>
+        <button class="btn btn-sm btn-cream" type="button" [disabled]="pageNo() >= (page()?.totalPages ?? 1)" (click)="go(pageNo() + 1)">Siguiente →</button>
       </div>
     }
   `,
   styleUrls: ['../admin.scss'],
   styles: `
-    select { padding: .4rem .6rem; border: 2px solid var(--ink); border-radius: 8px; background: #fffaf1; }
+    select { padding: .4rem .6rem; border: 2px solid var(--cocoa); border-radius: 8px; background: #fffdf9; }
     .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1.4rem; }
   `,
 })

@@ -9,8 +9,8 @@ import { AuthService } from '../../core/auth/auth.service';
     <div class="admin">
       <aside class="side">
         <a routerLink="/" class="brand">
-          <span class="mark">T</span>
-          <span>Taffy<small class="mono">panel</small></span>
+          <img class="mark" src="/img/logo.webp" alt="" width="44" height="44">
+          <span>Comidas Taffy<small class="mono">panel</small></span>
         </a>
         <nav aria-label="Administración">
           @for (l of links; track l.path) {
@@ -22,7 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
         <div class="me">
           <p class="mono small">Sesión</p>
           <p class="name">{{ auth.user()?.fullName }}</p>
-          <button class="btn btn-paper btn-sm" type="button" (click)="auth.logout()">Cerrar sesión</button>
+          <button class="btn btn-cream btn-sm" type="button" (click)="auth.logout()">Cerrar sesión</button>
         </div>
       </aside>
       <section class="main">
@@ -34,19 +34,19 @@ import { AuthService } from '../../core/auth/auth.service';
     .admin { display: grid; grid-template-columns: 250px 1fr; min-height: 100dvh; }
     .side {
       position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 2rem;
-      padding: 1.5rem; background: var(--ink); color: var(--paper);
+      padding: 1.5rem; background: var(--cocoa); color: var(--cream);
     }
-    .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; font-weight: 800; font-size: 1.5rem; letter-spacing: -.04em; }
-    .brand small { display: block; font-size: .65rem; letter-spacing: .2em; color: var(--mustard); text-transform: uppercase; }
-    .mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--red); color: var(--mustard); border: 2px solid var(--paper); transform: rotate(-6deg); }
+    .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; line-height: 1; }
+    .brand small { display: block; font-size: .65rem; letter-spacing: .2em; color: var(--sun); text-transform: uppercase; }
+    .mark { width: 44px; height: 44px; border-radius: 50%; transform: rotate(-6deg); }
     nav { display: grid; gap: .3rem; }
     nav a {
       display: flex; align-items: center; gap: .8rem; padding: .75rem .9rem; border-radius: 12px;
-      text-decoration: none; font-weight: 600; color: color-mix(in srgb, var(--paper) 75%, transparent);
+      text-decoration: none; font-weight: 600; color: color-mix(in srgb, var(--cream) 75%, transparent);
       transition: background .2s, color .2s;
     }
-    nav a:hover { background: rgba(255,244,226,.08); color: var(--paper); }
-    nav a.on { background: var(--mustard); color: var(--ink); }
+    nav a:hover { background: rgba(255,248,238,.08); color: var(--cream); }
+    nav a.on { background: var(--sun); color: var(--cocoa); }
     .ico { width: 1.4rem; text-align: center; font-size: 1.1rem; }
     .me { margin-top: auto; display: grid; gap: .4rem; }
     .small { font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }

@@ -13,9 +13,9 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     <div class="top">
       <div>
         <p class="eyebrow">{{ products().length }} productos · {{ unavailable() }} agotados</p>
-        <h1>Productos <em class="serif">y precios</em></h1>
+        <h1>Productos <em class="script">y precios</em></h1>
       </div>
-      <button class="btn btn-red" type="button" (click)="openNew()">+ Nuevo producto</button>
+      <button class="btn btn-brand" type="button" (click)="openNew()">+ Nuevo producto</button>
     </div>
 
     <div class="toolbar">
@@ -99,7 +99,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
           </div>
           <div class="acts">
             <button class="btn btn-ghost" type="button" (click)="close()">Cancelar</button>
-            <button class="btn btn-red" type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+            <button class="btn btn-brand" type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
           </div>
         </form>
       </aside>
@@ -108,15 +108,15 @@ import { MoneyPipe } from '../../../shared/money.pipe';
   styleUrls: ['../admin.scss'],
   styles: `
     .sel { flex: 0 1 260px; min-width: 200px; }
-    .desc { font-size: .8rem; color: var(--ink-soft); max-width: 420px; }
+    .desc { font-size: .8rem; color: var(--cocoa-soft); max-width: 420px; }
     .mini { font-size: .6rem; padding: .1rem .45rem; margin-left: .4rem; }
-    .scrim { position: fixed; inset: 0; background: rgba(27,15,10,.45); z-index: 60; }
-    .drawer { position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(480px, 100%); background: var(--paper); border-left: 2px solid var(--ink); overflow-y: auto; animation: slide .3s var(--ease); }
+    .scrim { position: fixed; inset: 0; background: rgba(58,30,18,.45); z-index: 60; }
+    .drawer { position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(480px, 100%); background: var(--cream); border-left: 2px solid var(--cocoa); overflow-y: auto; animation: slide .3s var(--ease); }
     form { padding: 2rem; display: grid; gap: 1rem; }
     h2 { font-size: 2rem; margin-bottom: .5rem; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; }
     .check { display: flex; gap: .5rem; align-items: center; font-weight: 600; padding-bottom: .9rem; }
-    .check input { width: 20px; height: 20px; accent-color: var(--red); }
+    .check input { width: 20px; height: 20px; accent-color: var(--brand); }
     .acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
     @keyframes slide { from { transform: translateX(100%); } }
   `,

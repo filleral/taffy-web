@@ -23,6 +23,9 @@ internal static class OrderEndpoints
         orders.MapGet("/mine", async (ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetMyOrdersQuery(), ct)).ToHttp());
 
+        orders.MapGet("/loyalty", async (ISender sender, CancellationToken ct) =>
+            (await sender.Send(new GetMyLoyaltyQuery(), ct)).ToHttp());
+
         orders.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetOrderByIdQuery(id), ct)).ToHttp());
 

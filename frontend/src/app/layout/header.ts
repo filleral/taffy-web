@@ -10,9 +10,9 @@ import { CartService } from '../core/cart/cart.service';
   template: `
     <header class="bar" [class.scrolled]="scrolled()">
       <div class="wrap row">
-        <a routerLink="/" class="logo" aria-label="Taffy, inicio">
-          <span class="logo-mark">T</span>
-          <span class="logo-word">Taffy<span class="dot">.</span></span>
+        <a routerLink="/" class="logo" aria-label="Comidas Taffy, inicio">
+          <img src="/img/logo.webp" alt="" width="52" height="52">
+          <span class="logo-word"><small>Comidas</small>Taffy</span>
         </a>
 
         <nav class="links" aria-label="Principal">
@@ -32,7 +32,7 @@ import { CartService } from '../core/cart/cart.service';
           } @else {
             <a class="btn btn-ghost btn-sm" routerLink="/ingresar">Ingresar</a>
           }
-          <button class="btn btn-red btn-sm cart-btn" type="button" (click)="cart.isOpen.set(true)"
+          <button class="btn btn-brand btn-sm cart-btn" type="button" (click)="cart.isOpen.set(true)"
             [class.bump]="bumping()" [attr.aria-label]="'Abrir pedido, ' + cart.count() + ' productos'">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/>
@@ -47,36 +47,32 @@ import { CartService } from '../core/cart/cart.service';
   styles: `
     .bar {
       position: sticky; top: 0; z-index: 40;
-      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      background: color-mix(in srgb, var(--cream) 88%, transparent);
       backdrop-filter: blur(10px);
       border-bottom: 2px solid transparent;
       transition: border-color .2s;
     }
-    .bar.scrolled { border-bottom-color: var(--ink); }
+    .bar.scrolled { border-bottom-color: var(--cocoa); }
     .row { display: flex; align-items: center; gap: 1.5rem; height: 72px; }
     .logo { display: flex; align-items: center; gap: .6rem; text-decoration: none; }
-    .logo-mark {
-      display: grid; place-items: center; width: 40px; height: 40px;
-      background: var(--red); color: var(--mustard); border: 2px solid var(--ink);
-      border-radius: 12px; font-weight: 800; font-size: 1.4rem; transform: rotate(-6deg);
-      box-shadow: 3px 3px 0 var(--ink);
-    }
-    .logo-word { font-weight: 800; font-size: 1.6rem; letter-spacing: -.05em; }
-    .dot { color: var(--red); }
+    .logo img { width: 52px; height: 52px; border-radius: 50%; transition: transform .3s var(--ease); }
+    .logo:hover img { transform: rotate(-8deg) scale(1.06); }
+    .logo-word { font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; line-height: .85; color: var(--brand); }
+    .logo-word small { display: block; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cocoa); font-weight: 600; }
     .links { display: flex; gap: 1.4rem; margin-left: 1rem; }
-    .links a { font-weight: 600; text-decoration: none; position: relative; padding: .2rem 0; }
+    .links a { font-weight: 700; text-decoration: none; position: relative; padding: .2rem 0; }
     .links a::after {
       content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px;
-      background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease);
+      background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease);
     }
     .links a:hover::after, .links a.on::after { transform: scaleX(1); }
-    .admin-link { color: var(--red); }
+    .admin-link { color: var(--brand); }
     .actions { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
-    .hello { font-size: .9rem; color: var(--ink-soft); }
+    .hello { font-size: .9rem; color: var(--cocoa-soft); }
     .cart-btn { position: relative; }
     .count {
       display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
-      border-radius: 999px; background: var(--mustard); color: var(--ink); font-size: .75rem; border: 2px solid var(--ink);
+      border-radius: 999px; background: var(--sun); color: var(--cocoa); font-size: .75rem; border: 2px solid var(--cocoa);
     }
     .bump { animation: bump .45s var(--ease); }
     @keyframes bump { 30% { transform: scale(1.15) rotate(-3deg); } }

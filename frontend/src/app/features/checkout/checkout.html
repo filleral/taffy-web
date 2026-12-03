@@ -1,11 +1,11 @@
 <section class="wrap page">
   <p class="eyebrow">Último paso</p>
-  <h1>Confirma tu <em class="serif">pedido</em></h1>
+  <h1>Confirma tu <em class="script">pedido</em></h1>
 
   @if (cart.count() === 0) {
     <div class="card empty">
-      <p class="serif big">Tu pedido está vacío.</p>
-      <a class="btn btn-red" routerLink="/menu">Ir al menú</a>
+      <p class="script big">Tu pedido está vacío.</p>
+      <a class="btn btn-brand" routerLink="/menu">Ir al menú</a>
     </div>
   } @else {
     <form class="layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -78,10 +78,10 @@
           <div><span>Domicilio</span><span>{{ fee() | money }}</span></div>
           <div class="grand"><span>Total</span><span>{{ total() | money }}</span></div>
         </div>
-        <button class="btn btn-red btn-block" type="submit" [disabled]="sending()">
+        <button class="btn btn-brand btn-block" type="submit" [disabled]="sending()">
           {{ sending() ? 'Enviando…' : 'Hacer pedido' }}
         </button>
-        <p class="fine">El total final lo confirma el sistema con los precios vigentes.</p>
+        <p class="fine">Combos con Postobón o Coca-Cola. El total final lo confirma el sistema con los precios vigentes.</p>
       </aside>
     </form>
   }

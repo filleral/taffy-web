@@ -17,13 +17,13 @@ import { ToastService } from '../core/ui/toast.service';
     .stack { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 90; display: grid; gap: .5rem; width: min(420px, calc(100% - 2rem)); }
     .toast {
       display: flex; align-items: center; gap: .7rem; text-align: left; padding: .85rem 1.1rem;
-      background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-radius: 14px;
-      box-shadow: 4px 4px 0 var(--mustard); font-weight: 600; cursor: pointer; animation: rise .3s var(--ease);
+      background: var(--cocoa); color: var(--cream); border: 2px solid var(--cocoa); border-radius: 14px;
+      box-shadow: 4px 4px 0 var(--sun); font-weight: 600; cursor: pointer; animation: rise .3s var(--ease);
     }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mustard); flex: none; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); flex: none; }
     .ok .dot { background: #7bd88f; }
-    .error { background: var(--red); box-shadow: 4px 4px 0 var(--ink); }
-    .error .dot { background: var(--paper); }
+    .error { background: var(--brand); box-shadow: 4px 4px 0 var(--cocoa); }
+    .error .dot { background: var(--cream); }
   `,
 })
 export class Toasts {

@@ -62,7 +62,7 @@ const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '
           </section>
         } @empty {
           <div class="card state">
-            <p class="serif big">Nada con “{{ query() }}”.</p>
+            <p class="script big">Nada con “{{ query() }}”.</p>
             <button class="btn btn-sm" type="button" (click)="query.set('')">Ver todo</button>
           </div>
         }
@@ -70,7 +70,7 @@ const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '
     </div>
 
     @if (cart.count() > 0) {
-      <button class="float btn btn-red" type="button" (click)="cart.isOpen.set(true)">
+      <button class="float btn btn-brand" type="button" (click)="cart.isOpen.set(true)">
         Ver pedido · {{ cart.count() }} · {{ cart.subtotal() | money }}
       </button>
     }

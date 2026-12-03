@@ -1,7 +1,7 @@
 namespace Taffy.Infrastructure.Persistence.Seed;
 
 /// <summary>
-/// Menú inicial tomado de la hoja "Productos" de Caja TAFFY (precios vigentes, diciembre 2026).
+/// Menú inicial tomado de la hoja "Productos" de Caja TAFFY (precios del menú impreso, diciembre 2026).
 /// Después del primer arranque el menú se administra desde el panel de admin.
 /// </summary>
 internal static class MenuSeed
@@ -10,20 +10,18 @@ internal static class MenuSeed
 
     public sealed record SeedCategory(string Name, string Icon, IReadOnlyList<SeedProduct> Products);
 
-    private const string DrinkSwap = "Cambia la gaseosa por Coca-Cola o agua sin costo.";
-
     public static readonly IReadOnlyList<SeedCategory> Categories =
     [
         new("Combos", "combo",
         [
             new("Combo Pareja", 24000, "2 hamburguesas + 2 papas a la francesa + 2 gaseosas. Para compartir (o no).", "Ahorras $3.000", true),
-            new("Combo Hamburguesa con papas", 14000, $"Hamburguesa + papa a la francesa + gaseosa. {DrinkSwap}", "El más pedido", true),
-            new("Combo Hamburguesa", 10000, $"Hamburguesa + gaseosa. {DrinkSwap}"),
-            new("Combo Full", 15000, "Hamburguesa + empanada + papas."),
-            new("Combo Perro", 9500, "Perro caliente + gaseosa."),
+            new("Combo 1", 5000, "Empanada + gaseosa."),
+            new("Combo 2", 10000, "Hamburguesa + gaseosa."),
+            new("Combo 3", 5000, "Arepa con queso + gaseosa."),
+            new("Combo 4", 14000, "Hamburguesa + papa a la francesa + gaseosa o agua.", "El más pedido", true),
+            new("Combo 5", 9500, "Perro caliente + gaseosa."),
             new("Combo Salchipapa", 9000, "Salchipapa + gaseosa."),
-            new("Combo Empanada", 5000, $"Empanada + gaseosa. {DrinkSwap}"),
-            new("Combo Arepa", 5000, $"Arepa con queso + gaseosa. {DrinkSwap}"),
+            new("Combo Full", 15000, "Hamburguesa + empanada + papas."),
         ]),
         new("Hamburguesas", "burger",
         [
@@ -47,7 +45,7 @@ internal static class MenuSeed
         ]),
         new("Empanadas y arepas", "empanada",
         [
-            new("Empanada", 3000, "Crocante, rellena de carne molida y arroz.", "La favorita", true),
+            new("Empanada de carne", 3000, "Crocante, rellena de carne molida y arroz.", "La favorita", true),
             new("Empanada de pollo", 3000, "Crocante, rellena de pollo y arroz."),
             new("Arepa con queso", 2800, "Arepa asada con queso derretido."),
             new("Chorizo con arepa", 8000, "Chorizo asado con arepa."),
@@ -63,14 +61,14 @@ internal static class MenuSeed
         [
             new("Coca-Cola 400 ml", 3500),
             new("Gaseosa Postobón", 2500),
-            new("Coca-Cola", 2500, "250 ml."),
+            new("Coca-Cola", 3000, "250 ml."),
             new("Agua", 2000),
+            new("Café en leche", 2000),
             new("Tinto", 1000),
             new("Aromática", 1000),
         ]),
         new("Mecato", "snack",
         [
-            new("Gomitas", 4000),
             new("Papas de paquete", 2000),
             new("Galleta Oreo grande", 2000),
             new("Ponky", 1800),
@@ -79,6 +77,10 @@ internal static class MenuSeed
             new("Papitas chip", 1000),
             new("Chiricos", 1000),
             new("Waffer", 1000),
+        ]),
+        new("Dulces", "candy",
+        [
+            new("Gomitas (paquete)", 4000),
             new("Nucita", 1000),
             new("Bon Bon Bum", 800),
             new("Chicle", 200),
