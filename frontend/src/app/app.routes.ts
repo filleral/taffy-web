@@ -1,0 +1,18 @@
+import { Routes } from '@angular/router';
+import { adminGuard, authGuard, guestGuard } from './core/auth/guards';
+
+// Todas las páginas se cargan bajo demanda (lazy loading): la app inicial pesa poco.
+export const routes: Routes = [
+  { path: '', title: 'Taffy · Comida callejera con sabor de casa', loadComponent: () => import('./features/home/home') },
+  { path: 'menu', title: 'Menú · Taffy', loadComponent: () => import('./features/menu/menu') },
+  { path: 'ingresar', title: 'Ingresar · Taffy', canMatch: [guestGuard], loadComponent: () => import('./features/auth/login') },
+  { path: 'registro', title: 'Crear cuenta · Taffy', canMatch: [guestGuard], loadComponent: () => import('./features/auth/register') },
+  { path: 'pedido', title: 'Confirmar pedido · Taffy', canMatch: [authGuard], loadComponent: () => import('./features/checkout/checkout') },
+  { path: 'mis-pedidos', title: 'Mis pedidos · Taffy', canMatch: [authGuard], loadComponent: () => import('./features/orders/my-orders') },
+  {
+    path: 'admin',
+    canMatch: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes'),
+  },
+  { path: '**', title: 'No encontrado · Taffy', loadComponent: () => import('./features/not-found') },
+];

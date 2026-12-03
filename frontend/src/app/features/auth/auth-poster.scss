@@ -1,0 +1,53 @@
+:host {
+  position: relative;
+  overflow: hidden;
+  background: var(--red);
+  color: var(--paper);
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 2px solid var(--ink);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: auto -10% -18% -10%;
+    height: 34%;
+    background: var(--checker);
+    transform: rotate(-6deg);
+    border-top: 2px solid var(--ink);
+    opacity: 0.95;
+  }
+
+  .eyebrow { color: var(--mustard); position: relative; }
+
+  .shout {
+    position: relative;
+    font-size: clamp(3rem, 7vw, 6rem);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 0.85;
+    margin-bottom: 28%;
+    text-shadow: 4px 4px 0 var(--ink);
+    z-index: 1;
+
+  }
+
+  .badge-round {
+    position: absolute;
+    top: 2.5rem;
+    right: 2.5rem;
+    width: 130px;
+    height: 130px;
+    animation: spin 18s linear infinite;
+    text { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 3px; fill: var(--paper); }
+  }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 860px) {
+  :host { min-height: 260px; padding: 2rem; border-right: none; border-bottom: 2px solid var(--ink); }
+  .badge-round { width: 90px; height: 90px; top: 1.5rem; right: 1.5rem; }
+}

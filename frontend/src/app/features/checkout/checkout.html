@@ -1,0 +1,88 @@
+<section class="wrap page">
+  <p class="eyebrow">Último paso</p>
+  <h1>Confirma tu <em class="serif">pedido</em></h1>
+
+  @if (cart.count() === 0) {
+    <div class="card empty">
+      <p class="serif big">Tu pedido está vacío.</p>
+      <a class="btn btn-red" routerLink="/menu">Ir al menú</a>
+    </div>
+  } @else {
+    <form class="layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="col">
+        <fieldset>
+          <legend>¿Cómo lo recibes?</legend>
+          <div class="options two">
+            <label class="opt">
+              <input type="radio" formControlName="deliveryType" value="Pickup">
+              <span class="opt-body">
+                <b>Recojo en el local</b>
+                <small>Sin costo adicional</small>
+              </span>
+            </label>
+            <label class="opt">
+              <input type="radio" formControlName="deliveryType" value="Delivery">
+              <span class="opt-body">
+                <b>Domicilio</b>
+                <small>+ {{ 5000 | money }}</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        @if (isDelivery()) {
+          <div class="field reveal">
+            <label for="address">Dirección de entrega</label>
+            <input id="address" formControlName="address" autocomplete="street-address" maxlength="250"
+              placeholder="Calle, número, barrio, indicaciones">
+            @if (form.controls.address.touched && form.controls.address.invalid) {
+              <span class="error">Necesitamos la dirección para el domicilio.</span>
+            }
+          </div>
+        }
+
+        <fieldset>
+          <legend>¿Cómo pagas?</legend>
+          <div class="options three">
+            @for (p of payments; track p.value) {
+              <label class="opt">
+                <input type="radio" formControlName="paymentMethod" [value]="p.value">
+                <span class="opt-body">
+                  <b>{{ p.label }}</b>
+                  <small>{{ p.hint }}</small>
+                </span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="notes">Notas para la cocina <span class="hint">(opcional)</span></label>
+          <textarea id="notes" rows="3" formControlName="notes" maxlength="500"
+            placeholder="Sin cebolla, salsas aparte, etc."></textarea>
+        </div>
+      </div>
+
+      <aside class="receipt">
+        <p class="mono small">RESUMEN</p>
+        <ul>
+          @for (l of cart.lines(); track l.productId) {
+            <li class="mono">
+              <span>{{ l.quantity }}× {{ l.name }}</span>
+              <span>{{ l.price * l.quantity | money }}</span>
+            </li>
+          }
+        </ul>
+        <div class="sum mono">
+          <div><span>Subtotal</span><span>{{ cart.subtotal() | money }}</span></div>
+          <div><span>Domicilio</span><span>{{ fee() | money }}</span></div>
+          <div class="grand"><span>Total</span><span>{{ total() | money }}</span></div>
+        </div>
+        <button class="btn btn-red btn-block" type="submit" [disabled]="sending()">
+          {{ sending() ? 'Enviando…' : 'Hacer pedido' }}
+        </button>
+        <p class="fine">El total final lo confirma el sistema con los precios vigentes.</p>
+      </aside>
+    </form>
+  }
+</section>

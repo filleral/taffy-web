@@ -1,0 +1,50 @@
+using Microsoft.EntityFrameworkCore;
+using Taffy.Application.Abstractions.Persistence;
+using Taffy.Application.Abstractions.Services;
+using Taffy.Domain.Common;
+using Taffy.Domain.Entities;
+
+namespace Taffy.Infrastructure.Persistence;
+
+public sealed class TaffyDbContext(DbContextOptions<TaffyDbContext> options, IClock clock) : DbContext(options), IUnitOfWork
+{
+    public const string OrderNumberSequence = "OrderNumbers";
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasSequence<int>(OrderNumberSequence).StartsAt(1001).IncrementsBy(1);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(TaffyDbContext).Assembly);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Pesos colombianos: sin decimales en la práctica, pero se deja margen.
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+        configurationBuilder.Properties<string>().HaveMaxLength(256);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var now = clock.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = now;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = now;
+            }
+        }
+
+        return base.SaveChangesAsync(cancellationToken);
+    }
+}

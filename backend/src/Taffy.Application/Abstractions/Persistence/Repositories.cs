@@ -1,0 +1,52 @@
+using Taffy.Application.Common;
+using Taffy.Domain.Entities;
+using Taffy.Domain.Enums;
+
+namespace Taffy.Application.Abstractions.Persistence;
+
+// Interfaces segregadas por agregado (ISP). La implementación vive en Infrastructure (DIP).
+
+public interface IUnitOfWork
+{
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IUserRepository
+{
+    Task<User?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<User?> GetByEmailAsync(string normalizedEmail, CancellationToken ct);
+    Task<User?> GetByRefreshTokenHashAsync(string tokenHash, CancellationToken ct);
+    Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct);
+    Task<PagedResult<User>> SearchAsync(string? term, int page, int pageSize, CancellationToken ct);
+    void Add(User user);
+}
+
+public interface ICategoryRepository
+{
+    Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct);
+    Task<bool> ExistsAsync(Guid id, CancellationToken ct);
+}
+
+public interface IProductRepository
+{
+    Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
+    Task<IReadOnlyList<Product>> GetAllAsync(bool onlyAvailable, CancellationToken ct);
+    Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct);
+    void Add(Product product);
+}
+
+public interface IOrderRepository
+{
+    Task<Order?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<Order>> GetByUserAsync(Guid userId, CancellationToken ct);
+    Task<PagedResult<Order>> SearchAsync(OrderStatus? status, int page, int pageSize, CancellationToken ct);
+    Task<int> NextNumberAsync(CancellationToken ct);
+    void Add(Order order);
+}
+
+/// <summary>Consultas de solo lectura optimizadas para el panel de administración.</summary>
+public interface IDashboardReadService
+{
+    Task<Features.Dashboard.DashboardDto> GetAsync(DateTimeOffset now, CancellationToken ct);
+}

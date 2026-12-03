@@ -1,0 +1,85 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  AdminUser, Category, CreateOrder, Dashboard, Menu, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
+} from './models';
+
+/** Único punto de acceso HTTP a la API (SRP). Los componentes nunca usan HttpClient directamente. */
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api';
+
+  // ---------- Menú (público) ----------
+  menu(): Observable<Menu> {
+    return this.http.get<Menu>(`${this.base}/menu`);
+  }
+
+  categories(): Observable<Category[]> {
+    return this.http.get<Category[]>(`${this.base}/menu/categories`);
+  }
+
+  // ---------- Pedidos (cliente) ----------
+  createOrder(order: CreateOrder): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders`, order);
+  }
+
+  myOrders(): Observable<Order[]> {
+    return this.http.get<Order[]>(`${this.base}/orders/mine`);
+  }
+
+  cancelOrder(id: string): Observable<Order> {
+    return this.http.post<Order>(`${this.base}/orders/${encodeURIComponent(id)}/cancel`, {});
+  }
+
+  // ---------- Admin ----------
+  dashboard(): Observable<Dashboard> {
+    return this.http.get<Dashboard>(`${this.base}/admin/dashboard`);
+  }
+
+  adminOrders(status: OrderStatus | null, page = 1, pageSize = 30): Observable<Paged<Order>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (status) params = params.set('status', status);
+    return this.http.get<Paged<Order>>(`${this.base}/admin/orders`, { params });
+  }
+
+  updateOrderStatus(id: string, status: OrderStatus): Observable<Order> {
+    return this.http.patch<Order>(`${this.base}/admin/orders/${encodeURIComponent(id)}/status`, { status });
+  }
+
+  adminProducts(): Observable<Product[]> {
+    return this.http.get<Product[]>(`${this.base}/admin/products`);
+  }
+
+  createProduct(body: UpsertProduct): Observable<Product> {
+    return this.http.post<Product>(`${this.base}/admin/products`, body);
+  }
+
+  updateProduct(id: string, body: UpsertProduct): Observable<Product> {
+    return this.http.put<Product>(`${this.base}/admin/products/${encodeURIComponent(id)}`, body);
+  }
+
+  setAvailability(id: string, isAvailable: boolean): Observable<void> {
+    return this.http.patch<void>(`${this.base}/admin/products/${encodeURIComponent(id)}/availability`, { isAvailable });
+  }
+
+  users(term: string, page = 1): Observable<Paged<AdminUser>> {
+    const params = new HttpParams().set('term', term).set('page', page).set('pageSize', 20);
+    return this.http.get<Paged<AdminUser>>(`${this.base}/admin/users`, { params });
+  }
+
+  updateUserAccess(id: string, role: Role, isActive: boolean): Observable<void> {
+    return this.http.patch<void>(`${this.base}/admin/users/${encodeURIComponent(id)}`, { role, isActive });
+  }
+}
+
+/** Convierte un error HTTP en un mensaje legible para el usuario. */
+export function problemMessage(error: unknown, fallback = 'Algo salió mal. Intenta de nuevo.'): string {
+  if (!(error instanceof HttpErrorResponse)) return fallback;
+  if (error.status === 0) return 'No hay conexión con el servidor.';
+  if (error.status === 429) return 'Demasiados intentos. Espera un momento.';
+  const problem = error.error as Problem | null;
+  const firstValidation = problem?.errors ? Object.values(problem.errors).flat()[0] : undefined;
+  return firstValidation ?? problem?.title ?? fallback;
+}

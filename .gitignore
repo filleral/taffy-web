@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+appsettings.*.local.json
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Entorno y secretos
+.env
+.env.*
+*.pfx
+*.pem
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/

@@ -1,0 +1,54 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Taffy.Application.Abstractions.Persistence;
+using Taffy.Application.Abstractions.Security;
+using Taffy.Application.Abstractions.Services;
+using Taffy.Infrastructure.Persistence;
+using Taffy.Infrastructure.Persistence.Repositories;
+using Taffy.Infrastructure.Persistence.Seed;
+using Taffy.Infrastructure.Security;
+using Taffy.Infrastructure.Services;
+
+namespace Taffy.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Taffy")
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:Taffy.");
+
+        services.AddDbContext<TaffyDbContext>(options =>
+            options.UseSqlServer(connectionString, sql =>
+            {
+                sql.EnableRetryOnFailure(maxRetryCount: 5); // resiliencia para Azure SQL
+                sql.MigrationsAssembly(typeof(TaffyDbContext).Assembly.FullName);
+            }));
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TaffyDbContext>());
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IDashboardReadService, DashboardReadService>();
+        services.AddScoped<DbInitializer>();
+
+        services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.Section))
+            .Validate(o => o.SigningKey.Length >= 32, "Jwt:SigningKey debe tener al menos 32 caracteres.")
+            .ValidateOnStart();
+        services.AddOptions<BusinessOptions>().Bind(configuration.GetSection(BusinessOptions.Section));
+        services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.Section));
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<BusinessSettings>();
+        services.AddSingleton<IBusinessSettings>(sp => sp.GetRequiredService<BusinessSettings>());
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        services.AddHealthChecks().AddDbContextCheck<TaffyDbContext>("database");
+
+        return services;
+    }
+}

@@ -1,0 +1,107 @@
+.head { padding: 3rem 0 1.5rem; }
+
+.head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+h1 { font-size: clamp(4rem, 13vw, 9rem); letter-spacing: -0.07em; line-height: 0.8; }
+.dot { color: var(--red); }
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(420px, 100%);
+  padding: 0.3rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fffaf1;
+  box-shadow: var(--shadow-hard);
+
+  input { flex: 1; border: none; background: transparent; padding: 0.7rem 0; outline: none; }
+  &:focus-within { background: #fff; }
+}
+
+.chips {
+  position: sticky;
+  top: 72px;
+  z-index: 30;
+  background: var(--paper);
+  border-block: 2px solid var(--ink);
+}
+
+.chips-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.7rem 0;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  padding: 0.45rem 0.9rem 0.45rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.15s;
+
+  &:hover { background: var(--paper-2); }
+  &.on { background: var(--ink); color: var(--paper); transform: rotate(-1.5deg); }
+}
+
+.body { padding: 2rem 0 6rem; }
+
+.cat { padding-top: 2.5rem; scroll-margin-top: 150px; }
+
+.cat-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+
+  h2 { font-size: clamp(2rem, 5vw, 3.2rem); }
+  .count {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--mustard);
+    font-weight: 700;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.4rem;
+}
+
+.state { padding: 2rem; display: grid; gap: 1rem; justify-items: start; }
+.big { font-size: 1.8rem; }
+
+.float {
+  position: fixed;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  z-index: 35;
+  animation: rise 0.3s var(--ease);
+  &:hover { transform: translateX(-50%) translateY(-2px); }
+}

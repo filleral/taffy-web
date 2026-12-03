@@ -1,0 +1,144 @@
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Comida callejera · Pedidos en línea</p>
+      <h1>
+        <span class="l1">Antojo</span>
+        <span class="l2">de <em class="serif">esquina,</em></span>
+        <span class="l3">sabor de <mark>casa.</mark></span>
+      </h1>
+      <p class="lead">
+        Empanadas crocantes, hamburguesas, patacones, salchipapas y combos para compartir.
+        Arma tu pedido aquí y lo recoges o te lo llevamos.
+      </p>
+      <div class="cta">
+        <a class="btn btn-red" routerLink="/menu">Ver el menú completo →</a>
+        <span class="pay mono">Efectivo · Nequi · Llave Nu</span>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <div class="sun" aria-hidden="true"></div>
+      @if (hero(); as p) {
+        <article class="ticket">
+          <p class="mono kicker">★ Nuevo en la casa</p>
+          <app-food-icon name="combo" [size]="120" />
+          <h2>{{ p.name }}</h2>
+          <p class="serif desc">{{ p.description }}</p>
+          <div class="ticket-foot">
+            <span class="price">{{ p.price | money }}</span>
+            <button class="btn btn-mustard" type="button" (click)="cart.add(p)">Lo quiero</button>
+          </div>
+          @if (p.badge) { <span class="sticker save">{{ p.badge }}</span> }
+        </article>
+      } @else {
+        <div class="ticket skeleton" style="height: 420px"></div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ============ TICKER ============ -->
+<div class="ticker" aria-hidden="true">
+  <div class="track">
+    @for (round of [1, 2]; track round) {
+      @for (word of ticker; track word) {
+        <span>{{ word }}</span><span class="star">✸</span>
+      }
+    }
+  </div>
+</div>
+
+<!-- ============ DESTACADOS ============ -->
+<section class="wrap section">
+  <header class="sec-head">
+    <p class="eyebrow">01 — Los que más salen</p>
+    <h2>Favoritos <em class="serif">de la casa</em></h2>
+  </header>
+
+  @if (store.loading() && !store.menu()) {
+    <div class="grid4">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton" style="height: 340px"></div> }
+    </div>
+  } @else if (store.error()) {
+    <div class="card errbox">
+      <p>{{ store.error() }}</p>
+      <button class="btn btn-sm" type="button" (click)="store.load(true)">Reintentar</button>
+    </div>
+  } @else {
+    <div class="grid4">
+      @for (p of featured(); track p.id; let i = $index) {
+        <app-product-card [product]="p" [icon]="iconByCategory().get(p.categoryId) ?? 'combo'"
+          variant="featured" [style.animation-delay.ms]="i * 80" class="rise" />
+      }
+    </div>
+  }
+</section>
+
+<!-- ============ ÍNDICE DE CATEGORÍAS ============ -->
+<section class="index-sec">
+  <div class="wrap">
+    <header class="sec-head light">
+      <p class="eyebrow">02 — La carta</p>
+      <h2>¿Qué se te <em class="serif">antoja</em> hoy?</h2>
+    </header>
+    <ol class="index">
+      @for (c of store.categories(); track c.id; let i = $index) {
+        <li>
+          <a [routerLink]="['/menu']" [fragment]="c.slug">
+            <span class="num mono">{{ (i + 1).toString().padStart(2, '0') }}</span>
+            <span class="cat">{{ c.name }}</span>
+            <span class="cnt mono">{{ c.products.length }} opciones</span>
+            <app-food-icon class="peek" [name]="c.icon" [size]="64" />
+            <span class="arrow">→</span>
+          </a>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- ============ CÓMO PEDIR ============ -->
+<section class="wrap section">
+  <header class="sec-head">
+    <p class="eyebrow">03 — Fácil</p>
+    <h2>Pedir es <em class="serif">así de simple</em></h2>
+  </header>
+  <div class="steps">
+    <div class="step card">
+      <span class="n">1</span>
+      <h3>Elige</h3>
+      <p>Arma tu pedido desde el menú. Ves el total en todo momento.</p>
+    </div>
+    <div class="step card tilt-r">
+      <span class="n">2</span>
+      <h3>Confirma</h3>
+      <p>Crea tu cuenta en segundos, escoge recoger o domicilio y cómo pagas.</p>
+    </div>
+    <div class="step card tilt-l">
+      <span class="n">3</span>
+      <h3>Disfruta</h3>
+      <p>Sigue el estado de tu pedido: recibido, en cocina, listo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INFO ============ -->
+<section class="wrap section info">
+  <div class="info-card red">
+    <p class="eyebrow">Horario</p>
+    <p class="big">Martes a domingo</p>
+    <p class="serif">Los lunes descansamos.</p>
+  </div>
+  <div class="info-card mustard">
+    <p class="eyebrow">Domicilio</p>
+    <p class="big">$5.000</p>
+    <p class="serif">O recoges sin costo.</p>
+  </div>
+  <div class="info-card ink">
+    <p class="eyebrow">Pagos</p>
+    <p class="big">Efectivo, Nequi o Llave Nu</p>
+    <p class="serif">Como te quede fácil.</p>
+  </div>
+</section>

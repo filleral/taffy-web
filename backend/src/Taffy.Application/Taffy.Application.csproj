@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Casos de uso. Solo depende del dominio (sin paquetes externos). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Taffy.Domain\Taffy.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Taffy.UnitTests" />
+  </ItemGroup>
+</Project>

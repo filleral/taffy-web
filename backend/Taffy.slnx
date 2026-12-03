@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Taffy.Domain/Taffy.Domain.csproj" />
+    <Project Path="src/Taffy.Application/Taffy.Application.csproj" />
+    <Project Path="src/Taffy.Infrastructure/Taffy.Infrastructure.csproj" />
+    <Project Path="src/Taffy.Api/Taffy.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Taffy.UnitTests/Taffy.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>
