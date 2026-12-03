@@ -28,6 +28,15 @@ public static class DatabaseProvider
 
         var uri = new Uri(value);
         var userInfo = uri.UserInfo.Split(':', 2);
+        var query = uri.Query.TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.Split('=', 2))
+            .ToDictionary(p => Uri.UnescapeDataString(p[0]).ToUpperInvariant(), p => p.Length > 1 ? Uri.UnescapeDataString(p[1]) : string.Empty);
+
+        // Respeta ?sslmode= de la URL (Neon trae "require"). Sin parámetro: Prefer.
+        var sslMode = query.TryGetValue("SSLMODE", out var mode) && Enum.TryParse<SslMode>(mode.Replace("-", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var parsed)
+            ? parsed
+            : SslMode.Prefer;
         var builder = new NpgsqlConnectionStringBuilder
         {
             Host = uri.Host,
@@ -35,7 +44,7 @@ public static class DatabaseProvider
             Database = uri.AbsolutePath.TrimStart('/'),
             Username = Uri.UnescapeDataString(userInfo[0]),
             Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null,
-            SslMode = SslMode.Require,
+            SslMode = sslMode,
         };
 
         return builder.ConnectionString;
