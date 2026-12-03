@@ -135,7 +135,7 @@ internal sealed class MercadoPagoGateway(HttpClient http, IOptions<MercadoPagoOp
         var payments = search?.Results ?? [];
 
         // Si alguno quedó aprobado, ese manda; si no, el más reciente.
-        var best = payments.FirstOrDefault(p => p.Status == "approved") ?? payments.FirstOrDefault();
+        var best = payments.FirstOrDefault(p => p.Status == "approved") ?? (payments.Count > 0 ? payments[0] : null);
         return best is null ? null : Map(best);
     }
 
@@ -160,11 +160,8 @@ internal sealed class MercadoPagoGateway(HttpClient http, IOptions<MercadoPagoOp
         [property: JsonPropertyName("id")] string Id,
         [property: JsonPropertyName("title")] string Title,
         [property: JsonPropertyName("quantity")] int Quantity,
-        [property: JsonPropertyName("unit_price")] decimal UnitPrice)
-    {
-        [JsonPropertyName("currency_id")]
-        public string CurrencyId => "COP";
-    }
+        [property: JsonPropertyName("unit_price")] decimal UnitPrice,
+        [property: JsonPropertyName("currency_id")] string CurrencyId = "COP");
 
     private sealed record Payer(
         [property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name,
