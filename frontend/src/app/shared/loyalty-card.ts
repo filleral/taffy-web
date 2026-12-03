@@ -80,12 +80,13 @@ import { MoneyPipe } from './money.pipe';
       margin-bottom: 2.5rem; padding: 1.6rem 2rem; border-radius: 26px; background: var(--brand); color: #fff;
       border: 3px solid var(--cocoa); box-shadow: 8px 8px 0 var(--sun);
     }
-    .info { display: grid; gap: .5rem; flex: 1 1 380px; }
+    .info { display: grid; gap: .5rem; flex: 1 1 380px; min-width: 0; }
     .sc-title { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; }
     .sc-title .script { color: var(--sun); font-size: 1.3em; }
     .won { font-weight: 800; color: var(--sun); }
     .warn { background: rgba(255,255,255,.18); padding: .5rem .7rem; border-radius: 10px; font-size: .9rem; }
     .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
+    .steps li { min-width: 0; }
     .steps li > span { display: block; font-weight: 700; margin-bottom: .35rem; }
     .ig {
       display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border-radius: 999px; color: #fff; font-weight: 800;
@@ -93,7 +94,7 @@ import { MoneyPipe } from './money.pipe';
       background: linear-gradient(45deg, #f9ce34, #ee2a7b 45%, #6228d7);
       box-shadow: 3px 3px 0 var(--cocoa);
     }
-    .ig-form { display: flex; align-items: center; gap: .4rem; background: #fff; border: 2px solid var(--cocoa); border-radius: 999px; padding: .25rem .3rem .25rem .9rem; max-width: 380px; }
+    .ig-form { display: flex; align-items: center; gap: .4rem; background: #fff; border: 2px solid var(--cocoa); border-radius: 999px; padding: .25rem .3rem .25rem .9rem; width: 100%; max-width: 380px; }
     .at { color: var(--cocoa-soft); font-weight: 800; }
     .ig-form input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--cocoa); padding: .4rem 0; }
     .stamps { position: relative; display: flex; gap: .5rem; }
@@ -104,6 +105,16 @@ import { MoneyPipe } from './money.pipe';
     .stamp.on { background: #fff; border: 3px solid var(--cocoa); opacity: 1; transform: rotate(-12deg); }
     .locked .stamps { filter: grayscale(.6); }
     .lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2rem; }
+    @media (max-width: 600px) {
+      .stamp-card { padding: 1.3rem 1.1rem; gap: 1rem; box-shadow: 5px 5px 0 var(--sun); }
+      .info { flex-basis: 100%; }
+      .sc-title { font-size: 1.5rem; }
+      .steps { padding-left: 1rem; }
+      .stamps { width: 100%; justify-content: space-between; gap: .3rem; }
+      .stamp { width: 46px; height: 46px; }
+      .ig-form { max-width: 100%; }
+      .ig { font-size: .9rem; padding: .5rem .8rem; }
+    }
   `,
 })
 export class LoyaltyCard {

@@ -74,6 +74,8 @@ import { MoneyPipe } from '../../../shared/money.pipe';
   styleUrls: ['../admin.scss'],
   styles: `
     .board { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 1rem; overflow-x: auto; padding-bottom: 1rem; }
+    @media (max-width: 1100px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; } }
+    @media (max-width: 640px) { .board { grid-template-columns: 1fr; } .col { min-height: 0; } }
     .col { border: 2px solid var(--cocoa); border-radius: var(--radius); background: var(--blush); min-height: 60vh; display: flex; flex-direction: column; }
     .col header { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem; border-bottom: 2px solid var(--cocoa); border-radius: 16px 16px 0 0; background: #fffdf9; }
     .col-Pending header { background: var(--sun); }

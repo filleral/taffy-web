@@ -156,6 +156,7 @@ h1 {
 }
 
 // ---------- Ticker ----------
+.ticker-clip { overflow: hidden; padding: 1.2rem 0; margin: -1.2rem 0; }
 .ticker {
   background: var(--brand);
   color: #fff;
@@ -366,7 +367,15 @@ h1 {
 @keyframes morph { 50% { border-radius: 58% 42% 40% 60% / 44% 60% 40% 56%; transform: rotate(8deg); } }
 
 @media (max-width: 900px) {
+  .hero { padding: 2rem 0 4rem; }
   .hero-grid, .steps, .loyalty, .events-grid, .visit { grid-template-columns: 1fr; }
+  .hero-art { padding: 0 0.5rem; }
+  .promo { transform: none; animation: none; h2 { font-size: 2.2rem; } }
+  .section { padding-top: 4rem; }
+  .index-sec, .events { margin-top: 4rem; padding: 4rem 0; }
+  .step.tilt-r, .step.tilt-l, .stamp-card { transform: none; }
+  .events-copy { padding: 1.5rem; }
+  .stamp { width: 52px; height: 52px; }
   .facts { grid-template-columns: 1fr; }
   .burst { right: -6px; top: -36px; width: 104px; height: 104px; b { font-size: 1.15rem; } }
   .mascot { width: 100px; height: 100px; left: -6px; bottom: -40px; }

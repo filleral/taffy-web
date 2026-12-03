@@ -27,7 +27,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
       </select>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap table-cards">
       <table>
         <thead>
           <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Destacado</th><th>Disponible</th><th></th></tr>
@@ -35,20 +35,20 @@ import { MoneyPipe } from '../../../shared/money.pipe';
         <tbody>
           @for (p of filtered(); track p.id) {
             <tr [class.off]="!p.isAvailable">
-              <td>
+              <td class="main">
                 <b>{{ p.name }}</b>
                 @if (p.badge) { <span class="tag mini">{{ p.badge }}</span> }
                 @if (p.description) { <div class="desc">{{ p.description }}</div> }
               </td>
-              <td>{{ p.categoryName }}</td>
-              <td class="num">{{ p.price | money }}</td>
-              <td>{{ p.isFeatured ? '★' : '' }}</td>
-              <td>
+              <td data-label="Categoría">{{ p.categoryName }}</td>
+              <td class="num" data-label="Precio">{{ p.price | money }}</td>
+              <td data-label="Destacado">{{ p.isFeatured ? '★' : '—' }}</td>
+              <td data-label="Disponible">
                 <button type="button" class="switch" [class.on]="p.isAvailable" (click)="toggle(p)"
                   [attr.aria-label]="(p.isAvailable ? 'Marcar agotado: ' : 'Marcar disponible: ') + p.name"
                   [attr.aria-pressed]="p.isAvailable"></button>
               </td>
-              <td><button class="btn btn-ghost btn-sm" type="button" (click)="edit(p)">Editar</button></td>
+              <td data-label=""><button class="btn btn-ghost btn-sm" type="button" (click)="edit(p)">Editar</button></td>
             </tr>
           }
         </tbody>
@@ -115,6 +115,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     form { padding: 2rem; display: grid; gap: 1rem; }
     h2 { font-size: 2rem; margin-bottom: .5rem; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; }
+    @media (max-width: 520px) { form { padding: 1.3rem; } .row2 { grid-template-columns: 1fr; } .sel { flex: 1 1 100%; } }
     .check { display: flex; gap: .5rem; align-items: center; font-weight: 600; padding-bottom: .9rem; }
     .check input { width: 20px; height: 20px; accent-color: var(--brand); }
     .acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }

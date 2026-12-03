@@ -26,22 +26,40 @@ import { CartService } from '../core/cart/cart.service';
         </nav>
 
         <div class="actions">
+          <button class="burger" type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="mnav" aria-label="Abrir menú">
+            <span></span><span></span><span></span>
+          </button>
           @if (auth.isLoggedIn()) {
             <span class="hello">Hola, <b>{{ auth.firstName() }}</b></span>
-            <button class="btn btn-ghost btn-sm" type="button" (click)="auth.logout()">Salir</button>
+            <button class="btn btn-ghost btn-sm desk" type="button" (click)="auth.logout()">Salir</button>
           } @else {
-            <a class="btn btn-ghost btn-sm" routerLink="/ingresar">Ingresar</a>
+            <a class="btn btn-ghost btn-sm desk" routerLink="/ingresar">Ingresar</a>
           }
           <button class="btn btn-brand btn-sm cart-btn" type="button" (click)="cart.isOpen.set(true)"
             [class.bump]="bumping()" [attr.aria-label]="'Abrir pedido, ' + cart.count() + ' productos'">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/>
             </svg>
-            <span>Pedido</span>
+            <span class="lbl">Pedido</span>
             @if (cart.count() > 0) { <span class="count">{{ cart.count() }}</span> }
           </button>
         </div>
       </div>
+
+      @if (open()) {
+        <nav id="mnav" class="mnav" aria-label="Menú móvil" (click)="open.set(false)">
+          <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+          <a routerLink="/menu" routerLinkActive="on">Menú</a>
+          @if (auth.isLoggedIn()) {
+            <a routerLink="/mis-pedidos" routerLinkActive="on">Mis pedidos y sellos</a>
+            @if (auth.isAdmin()) { <a routerLink="/admin" class="admin-link">Panel</a> }
+            <button type="button" (click)="auth.logout()">Salir ({{ auth.firstName() }})</button>
+          } @else {
+            <a routerLink="/ingresar">Ingresar</a>
+            <a routerLink="/registro">Crear cuenta</a>
+          }
+        </nav>
+      }
     </header>
   `,
   styles: `
@@ -76,9 +94,27 @@ import { CartService } from '../core/cart/cart.service';
     }
     .bump { animation: bump .45s var(--ease); }
     @keyframes bump { 30% { transform: scale(1.15) rotate(-3deg); } }
+    .burger { display: none; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--cocoa); background: #fff; cursor: pointer; padding: 0 10px; flex-direction: column; justify-content: center; gap: 5px; }
+    .burger span { display: block; height: 3px; border-radius: 2px; background: var(--cocoa); }
+    .mnav {
+      display: grid; padding: .5rem clamp(.75rem, 5vw, 1.25rem) 1rem; background: var(--cream);
+      border-bottom: 2px solid var(--cocoa); animation: rise .2s var(--ease);
+    }
+    .mnav a, .mnav button {
+      padding: .95rem .5rem; border: none; border-bottom: 1px solid var(--line); background: none; text-align: left;
+      font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; text-decoration: none; cursor: pointer;
+    }
+    .mnav .on { color: var(--brand); }
     @media (max-width: 760px) {
-      .links, .hello { display: none; }
-      .row { gap: .75rem; }
+      .links, .hello, .desk { display: none; }
+      .burger { display: inline-flex; }
+      .row { gap: .6rem; height: 64px; }
+      .logo img { width: 44px; height: 44px; }
+      .logo-word { font-size: 1.35rem; }
+    }
+    @media (max-width: 380px) {
+      .cart-btn .lbl { display: none; }
+      .logo-word small { display: none; }
     }
   `,
   host: { '(window:scroll)': 'onScroll()' },
@@ -88,6 +124,7 @@ export class Header {
   protected readonly cart = inject(CartService);
   protected readonly scrolled = signal(false);
   protected readonly bumping = signal(false);
+  protected readonly open = signal(false);
 
   constructor() {
     effect(() => {

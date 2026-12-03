@@ -14,7 +14,7 @@ import { whatsappLink } from '../core/brand';
   `,
   styles: `
     .fab {
-      position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 50; display: grid; place-items: center;
+      position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 50; display: grid; place-items: center;
       width: 60px; height: 60px; border-radius: 50%; background: #25d366; border: 3px solid var(--cocoa);
       box-shadow: 4px 4px 0 var(--cocoa); transition: transform .2s var(--ease);
       animation: pop .5s var(--ease) 1s both;

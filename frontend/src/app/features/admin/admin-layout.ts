@@ -54,6 +54,9 @@ import { AuthService } from '../../core/auth/auth.service';
     .main { padding: 2.2rem clamp(1rem, 3vw, 3rem) 4rem; min-width: 0; }
     @media (max-width: 860px) {
       .admin { grid-template-columns: 1fr; }
+      .side { padding: 1rem; position: sticky; top: 0; z-index: 20; }
+      nav a { padding: .55rem .7rem; font-size: .9rem; }
+      .main { padding: 1.4rem 1rem 3rem; }
       .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; }
       nav { display: flex; flex-wrap: wrap; }
       .me { margin: 0 0 0 auto; }

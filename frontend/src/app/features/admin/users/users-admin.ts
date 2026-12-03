@@ -26,16 +26,16 @@ import { ToastService } from '../../../core/ui/toast.service';
       </button>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap table-cards">
       <table>
         <thead><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Instagram · Sellos</th><th>Rol</th><th>Activo</th><th>Último ingreso</th></tr></thead>
         <tbody>
           @for (u of page()?.items ?? []; track u.id) {
             <tr [class.off]="!u.isActive">
-              <td><b>{{ u.fullName }}</b></td>
-              <td>{{ u.email }}</td>
-              <td class="num">{{ u.phone ?? '—' }}</td>
-              <td>
+              <td class="main"><b>{{ u.fullName }}</b></td>
+              <td data-label="Correo" class="email">{{ u.email }}</td>
+              <td class="num" data-label="Celular">{{ u.phone ?? '—' }}</td>
+              <td data-label="Instagram" class="igcell">
                 @if (u.instagram) {
                   <a class="ig" [href]="'https://www.instagram.com/' + u.instagram" target="_blank" rel="noopener noreferrer">&#64;{{ u.instagram }}</a>
                 } @else { <span class="muted">—</span> }
@@ -49,19 +49,19 @@ import { ToastService } from '../../../core/ui/toast.service';
                   </div>
                 }
               </td>
-              <td>
+              <td data-label="Rol">
                 <select [value]="u.role" (change)="setRole(u, $any($event.target).value)" [disabled]="u.id === me()"
                   [attr.aria-label]="'Rol de ' + u.fullName">
                   <option value="Customer">Cliente</option>
                   <option value="Admin">Admin</option>
                 </select>
               </td>
-              <td>
+              <td data-label="Activo">
                 <button type="button" class="switch" [class.on]="u.isActive" (click)="setActive(u, !u.isActive)"
                   [disabled]="u.id === me()" [attr.aria-pressed]="u.isActive"
                   [attr.aria-label]="(u.isActive ? 'Desactivar ' : 'Activar ') + u.fullName"></button>
               </td>
-              <td class="num">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'd MMM, h:mm a') : '—' }}</td>
+              <td class="num" data-label="Último ingreso">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'd MMM, h:mm a') : '—' }}</td>
             </tr>
           }
         </tbody>
@@ -86,6 +86,8 @@ import { ToastService } from '../../../core/ui/toast.service';
     .lstate.PendingVerification { background: var(--sun-soft); }
     .lstate.Rejected { background: #ffe3ef; color: var(--brand-deep); }
     .rev { display: flex; gap: .3rem; margin-top: .4rem; flex-wrap: wrap; }
+    .email { word-break: break-all; }
+    @media (max-width: 720px) { .igcell { flex-wrap: wrap; justify-content: flex-end; } .rev { width: 100%; justify-content: flex-end; } }
     .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1.4rem; }
   `,
 })

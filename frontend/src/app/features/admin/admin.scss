@@ -64,7 +64,7 @@ tr.off td { opacity: 0.55; }
 
 .search {
   flex: 1;
-  min-width: 220px;
+  min-width: min(220px, 100%);
   padding: 0.7rem 1rem;
   border: 2px solid var(--cocoa);
   border-radius: 999px;

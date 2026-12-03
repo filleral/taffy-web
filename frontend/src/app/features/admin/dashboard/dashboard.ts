@@ -108,6 +108,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     .strong { font-weight: 700; }
     .muted { color: var(--cocoa-soft); }
     @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .kpis { gap: .7rem; } .kpi { padding: 1rem; } .chart { gap: .35rem; height: 200px; } .bar-val { display: none; } }
   `,
 })
 export default class DashboardPage {

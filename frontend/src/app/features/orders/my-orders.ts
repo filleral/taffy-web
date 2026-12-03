@@ -69,6 +69,7 @@ const ACTIVE = new Set(['Pending', 'Preparing', 'Ready']);
     .empty { padding: 2.5rem; display: grid; gap: 1rem; justify-items: start; }
     .big { font-size: 2rem; }
     .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 1.6rem; }
+    @media (max-width: 480px) { .order { padding: 1.1rem !important; } .num { font-size: 1.3rem !important; } }
     .order { padding: 1.5rem; display: grid; gap: 1.3rem; animation: rise .4s var(--ease) both; }
     .order.fresh { background: #ffe9f2; box-shadow: var(--shadow-hard-lg); }
     header { display: flex; justify-content: space-between; align-items: flex-start; }
