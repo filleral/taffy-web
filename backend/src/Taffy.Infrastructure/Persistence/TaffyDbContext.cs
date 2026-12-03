@@ -21,6 +21,17 @@ public sealed class TaffyDbContext(DbContextOptions<TaffyDbContext> options, ICl
     {
         modelBuilder.HasSequence<int>(OrderNumberSequence).StartsAt(1001).IncrementsBy(1);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TaffyDbContext).Assembly);
+
+        // Concurrencia optimista según el motor: SQL Server usa rowversion; PostgreSQL usa la columna de sistema xmin.
+        if (Database.IsNpgsql())
+        {
+            foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType)).ToList())
+            {
+                var entity = modelBuilder.Entity(type.ClrType);
+                entity.Ignore(nameof(AuditableEntity.RowVersion));
+                entity.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+            }
+        }
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

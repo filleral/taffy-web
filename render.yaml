@@ -1,0 +1,41 @@
+# Blueprint de Render: API de Comidas Taffy (plan gratuito).
+# En Render: New → Blueprint → elige este repositorio. Los valores "sync: false" se piden al crear.
+services:
+  - type: web
+    name: taffy-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Postgres
+      - key: ConnectionStrings__Taffy
+        sync: false          # URL de Neon: postgresql://usuario:clave@host/neondb?sslmode=require
+      - key: Jwt__SigningKey
+        generateValue: true  # Render genera una clave aleatoria segura
+      - key: Seed__AdminEmail
+        sync: false
+      - key: Seed__AdminPassword
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false          # https://TU-PROYECTO.web.app
+      - key: Cors__AllowedOrigins__1
+        sync: false          # https://TU-PROYECTO.firebaseapp.com
+      - key: ReverseProxy__Enabled
+        value: "true"
+      - key: AuthCookie__SameSite
+        value: None          # web (Firebase) y API (Render) están en dominios distintos
+      - key: AuthCookie__Partitioned
+        value: "true"
+      - key: MercadoPago__Enabled
+        value: "false"       # actívalo cuando tengas las credenciales
+      - key: MercadoPago__PublicApiUrl
+        sync: false          # https://taffy-api.onrender.com
+      - key: MercadoPago__FrontendUrl
+        sync: false          # https://TU-PROYECTO.web.app

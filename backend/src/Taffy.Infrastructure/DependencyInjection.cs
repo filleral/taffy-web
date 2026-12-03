@@ -21,12 +21,27 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Taffy")
             ?? throw new InvalidOperationException("Falta ConnectionStrings:Taffy.");
 
+        // Proveedor intercambiable: PostgreSQL (Neon, gratis) hoy; SQL Server (Azure SQL) después.
+        var provider = DatabaseProvider.Parse(configuration["Database:Provider"]);
         services.AddDbContext<TaffyDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
+        {
+            if (provider == DatabaseProvider.Postgres)
             {
-                sql.EnableRetryOnFailure(maxRetryCount: 5); // resiliencia para Azure SQL
-                sql.MigrationsAssembly(typeof(TaffyDbContext).Assembly.FullName);
-            }));
+                options.UseNpgsql(DatabaseProvider.ToNpgsqlConnectionString(connectionString), pg =>
+                {
+                    pg.EnableRetryOnFailure(maxRetryCount: 5);
+                    pg.MigrationsAssembly(typeof(TaffyDbContext).Assembly.FullName);
+                });
+            }
+            else
+            {
+                options.UseSqlServer(connectionString, sql =>
+                {
+                    sql.EnableRetryOnFailure(maxRetryCount: 5); // resiliencia para Azure SQL
+                    sql.MigrationsAssembly(typeof(TaffyDbContext).Assembly.FullName);
+                });
+            }
+        });
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<TaffyDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();

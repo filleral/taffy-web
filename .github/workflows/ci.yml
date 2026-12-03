@@ -37,6 +37,13 @@ jobs:
       - name: Paquetes vulnerables
         run: dotnet list Taffy.slnx package --vulnerable --include-transitive
 
+  docker:
+    name: Imagen Docker de la API (Render)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t taffy-api ./backend
+
   frontend:
     name: Frontend (Angular)
     runs-on: ubuntu-latest

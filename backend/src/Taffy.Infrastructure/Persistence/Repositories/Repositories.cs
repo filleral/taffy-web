@@ -35,9 +35,12 @@ internal sealed class UserRepository(TaffyDbContext db) : IUserRepository
 
         if (!string.IsNullOrWhiteSpace(term))
         {
-            var t = term.Trim();
-            query = query.Where(u => u.FullName.Contains(t) || u.Email.Contains(t) || (u.Phone != null && u.Phone.Contains(t))
+            // ToLower funciona igual en SQL Server y PostgreSQL (en PostgreSQL Contains distingue mayúsculas).
+            var t = term.Trim().ToLowerInvariant();
+#pragma warning disable CA1304, CA1311, CA1862 // ToLower() se traduce a SQL (LOWER); las sobrecargas con cultura no.
+            query = query.Where(u => u.FullName.ToLower().Contains(t) || u.Email.Contains(t) || (u.Phone != null && u.Phone.Contains(t))
                 || (u.InstagramHandle != null && u.InstagramHandle.Contains(t)));
+#pragma warning restore CA1304, CA1311, CA1862
         }
 
         var total = await query.CountAsync(ct);
@@ -83,7 +86,8 @@ internal sealed class ProductRepository(TaffyDbContext db) : IProductRepository
 
 internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
 {
-    private const string NextNumberSql = "SELECT NEXT VALUE FOR [" + TaffyDbContext.OrderNumberSequence + "] AS [Value]";
+    private const string NextNumberSqlServer = "SELECT NEXT VALUE FOR [" + TaffyDbContext.OrderNumberSequence + "] AS [Value]";
+    private const string NextNumberPostgres = "SELECT nextval('\"" + TaffyDbContext.OrderNumberSequence + "\"') AS \"Value\"";
 
     public Task<Order?> GetByIdAsync(Guid id, CancellationToken ct) =>
         db.Orders.Include(o => o.Items).Include(o => o.User).FirstOrDefaultAsync(o => o.Id == id, ct);
@@ -122,14 +126,18 @@ internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
     /// <summary>Secuencia de SQL Server: números consecutivos sin condiciones de carrera.</summary>
     public async Task<int> NextNumberAsync(CancellationToken ct)
     {
-        if (!db.Database.IsSqlServer())
+        // Secuencia de la base de datos: números consecutivos sin condiciones de carrera.
+        if (db.Database.IsSqlServer())
         {
-            return (await db.Orders.MaxAsync(o => (int?)o.Number, ct) ?? 1000) + 1;
+            return await db.Database.SqlQueryRaw<int>(NextNumberSqlServer).SingleAsync(ct);
         }
 
-        return await db.Database
-            .SqlQueryRaw<int>(NextNumberSql)
-            .SingleAsync(ct);
+        if (db.Database.IsNpgsql())
+        {
+            return (int)await db.Database.SqlQueryRaw<long>(NextNumberPostgres).SingleAsync(ct);
+        }
+
+        return (await db.Orders.MaxAsync(o => (int?)o.Number, ct) ?? 1000) + 1;
     }
 
     public async Task<IReadOnlyList<DateTimeOffset>> GetQualifyingOrderDatesAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct) =>

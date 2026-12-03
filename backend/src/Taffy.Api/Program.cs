@@ -16,6 +16,12 @@ using Taffy.Infrastructure.Security;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+// Render (y otros PaaS) indican el puerto en la variable PORT.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+
 // Limita el tamaño de cualquier petición (defensa contra DoS por payloads grandes).
 builder.WebHost.ConfigureKestrel(k =>
 {

@@ -14,6 +14,12 @@ public sealed class AuthCookieOptions
 
     /// <summary>Strict si front y API comparten sitio (recomendado). None solo si están en dominios distintos.</summary>
     public SameSiteMode SameSite { get; init; } = SameSiteMode.Strict;
+
+    /// <summary>
+    /// Cookie particionada (CHIPS). Necesaria cuando la web y la API están en dominios distintos
+    /// (Firebase + Render), porque los navegadores bloquean cookies de terceros sin partición.
+    /// </summary>
+    public bool Partitioned { get; init; }
 }
 
 /// <summary>Respuesta pública: el refresh token NUNCA viaja en el cuerpo, solo en cookie HttpOnly.</summary>
@@ -98,7 +104,7 @@ internal static class AuthEndpoints
 
     private static IResult Session(HttpContext http, AuthCookieOptions options, AuthResult r, bool created = false)
     {
-        http.Response.Cookies.Append(options.Name, r.RefreshToken, new CookieOptions
+        var cookie = new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
@@ -106,18 +112,32 @@ internal static class AuthEndpoints
             Path = "/api/auth",
             Expires = r.RefreshTokenExpiresAt,
             IsEssential = true,
-        });
+        };
+        if (options.Partitioned)
+        {
+            cookie.Extensions.Add("Partitioned");
+        }
+
+        http.Response.Cookies.Append(options.Name, r.RefreshToken, cookie);
 
         var body = new SessionResponse(r.AccessToken, r.AccessTokenExpiresAt, r.User);
         return created ? Results.Created("/api/auth/me", body) : Results.Ok(body);
     }
 
-    private static void ClearCookie(HttpContext http, AuthCookieOptions options) =>
-        http.Response.Cookies.Delete(options.Name, new CookieOptions
+    private static void ClearCookie(HttpContext http, AuthCookieOptions options)
+    {
+        var cookie = new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = options.SameSite,
             Path = "/api/auth",
-        });
+        };
+        if (options.Partitioned)
+        {
+            cookie.Extensions.Add("Partitioned");
+        }
+
+        http.Response.Cookies.Delete(options.Name, cookie);
+    }
 }
