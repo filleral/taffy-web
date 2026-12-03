@@ -94,6 +94,50 @@ public class DeliveryZoneTests
         Assert.False(Zone.Accepts("Calle 7 # 5-10", "Centro", null, 4.7327, -74.2640));
 }
 
+public class SecurityRulesTests
+{
+    private static readonly TimeZoneInfo Bogota = TimeZoneInfo.FindSystemTimeZoneById("America/Bogota");
+
+    [Fact]
+    public void Solo_un_sello_por_dia_aunque_haya_varios_pedidos()
+    {
+        var mismoDia = new[]
+        {
+            new DateTimeOffset(2026, 12, 3, 13, 0, 0, TimeSpan.Zero),  // 8:00 a.m. Colombia
+            new DateTimeOffset(2026, 12, 3, 18, 0, 0, TimeSpan.Zero),  // 1:00 p.m.
+            new DateTimeOffset(2026, 12, 4, 0, 30, 0, TimeSpan.Zero),  // 7:30 p.m. del 3 en Colombia
+        };
+        var otroDia = new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(1, Taffy.Application.Features.Orders.LoyaltyRules.CountStamps(mismoDia, Bogota));
+        Assert.Equal(2, Taffy.Application.Features.Orders.LoyaltyRules.CountStamps([.. mismoDia, otroDia], Bogota));
+    }
+
+    [Fact]
+    public void El_registro_no_permite_elegir_rol() =>
+        Assert.Null(typeof(RegisterCommand).GetProperty("Role"));
+
+    [Fact]
+    public void El_pedido_no_recibe_precios_del_cliente()
+    {
+        Assert.Null(typeof(Taffy.Application.Features.Orders.CreateOrderItem).GetProperty("Price"));
+        Assert.Null(typeof(Taffy.Application.Features.Orders.CreateOrderItem).GetProperty("UnitPrice"));
+        Assert.Null(typeof(Taffy.Application.Features.Orders.CreateOrderCommand).GetProperty("Total"));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(1000)]
+    public void Cantidades_negativas_o_absurdas_se_rechazan(int qty)
+    {
+        var validator = new Taffy.Application.Features.Orders.CreateOrderValidator();
+        var cmd = new Taffy.Application.Features.Orders.CreateOrderCommand(
+            [new(Guid.NewGuid(), qty)], Taffy.Domain.Enums.DeliveryType.Pickup, Taffy.Domain.Enums.PaymentMethod.Cash, null, null);
+        Assert.NotEmpty(validator.Validate(cmd));
+    }
+}
+
 public class SenderTests
 {
     private sealed class FakeProvider(object? validators, object? handler) : IServiceProvider

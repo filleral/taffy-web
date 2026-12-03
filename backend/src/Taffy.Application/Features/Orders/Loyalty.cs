@@ -11,7 +11,7 @@ namespace Taffy.Application.Features.Orders;
 /// <summary>
 /// Tarjeta de sellos digital. Se ACTIVA solo cuando el cliente sigue a @comidas_taffy en Instagram
 /// y el negocio lo verifica. Desde la activación, cada pedido ENTREGADO de más de $30.000 suma un sello;
-/// con 5 sellos el cliente gana una hamburguesa gratis.
+/// con 5 sellos el cliente gana una hamburguesa gratis. Máximo UN sello por día (hora de Colombia).
 /// </summary>
 public sealed record LoyaltyDto(
     string Status,
@@ -22,15 +22,25 @@ public sealed record LoyaltyDto(
     decimal MinimumPurchase,
     DateTimeOffset? ActivatedAt);
 
-internal static class LoyaltyRules
+public static class LoyaltyRules
 {
     public const int StampsPerReward = 5;
     public const decimal MinimumPurchase = 30000m;
+
+    /// <summary>
+    /// Regla anti-abuso: varios pedidos el mismo día cuentan como UN solo sello.
+    /// Los días se calculan en la zona horaria del negocio.
+    /// </summary>
+    public static int CountStamps(IEnumerable<DateTimeOffset> qualifyingOrders, TimeZoneInfo zone) =>
+        qualifyingOrders
+            .Select(d => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(d, zone).DateTime))
+            .Distinct()
+            .Count();
 }
 
 public sealed record GetMyLoyaltyQuery : IQuery<LoyaltyDto>;
 
-internal sealed class GetMyLoyaltyHandler(IOrderRepository orders, IUserRepository users, ICurrentUser currentUser)
+internal sealed class GetMyLoyaltyHandler(IOrderRepository orders, IUserRepository users, ICurrentUser currentUser, IBusinessSettings business)
     : IRequestHandler<GetMyLoyaltyQuery, LoyaltyDto>
 {
     public async Task<Result<LoyaltyDto>> Handle(GetMyLoyaltyQuery request, CancellationToken cancellationToken)
@@ -43,7 +53,8 @@ internal sealed class GetMyLoyaltyHandler(IOrderRepository orders, IUserReposito
         var qualifying = 0;
         if (user.LoyaltyStatus == LoyaltyStatus.Active && user.LoyaltyActivatedAt is { } since)
         {
-            qualifying = await orders.CountDeliveredAboveAsync(userId, LoyaltyRules.MinimumPurchase, since, cancellationToken);
+            var dates = await orders.GetQualifyingOrderDatesAsync(userId, LoyaltyRules.MinimumPurchase, since, cancellationToken);
+            qualifying = LoyaltyRules.CountStamps(dates, business.TimeZone);
         }
 
         return new LoyaltyDto(user.LoyaltyStatus.ToString(), user.InstagramHandle,

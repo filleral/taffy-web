@@ -23,7 +23,7 @@ public interface IPaymentSettings
 public sealed record CheckoutSession(string CheckoutUrl, string PreferenceId);
 
 /// <summary>Estado de un pago según la pasarela (normalizado).</summary>
-public sealed record GatewayPayment(string Id, GatewayPaymentStatus Status, decimal Amount, Guid? OrderId);
+public sealed record GatewayPayment(string Id, GatewayPaymentStatus Status, decimal Amount, Guid? OrderId, string Currency = "COP");
 
 public enum GatewayPaymentStatus
 {

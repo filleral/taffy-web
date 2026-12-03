@@ -152,7 +152,8 @@ internal sealed class MercadoPagoGateway(HttpClient http, IOptions<MercadoPagoOp
             _ => GatewayPaymentStatus.Pending,
         },
         p.TransactionAmount,
-        Guid.TryParse(p.ExternalReference, out var id) ? id : null);
+        Guid.TryParse(p.ExternalReference, out var id) ? id : null,
+        p.CurrencyId ?? string.Empty);
 
     // ---------- Contratos JSON de Mercado Pago ----------
 
@@ -192,7 +193,8 @@ internal sealed class MercadoPagoGateway(HttpClient http, IOptions<MercadoPagoOp
         [property: JsonPropertyName("id")] long Id,
         [property: JsonPropertyName("status")] string Status,
         [property: JsonPropertyName("transaction_amount")] decimal TransactionAmount,
-        [property: JsonPropertyName("external_reference")] string? ExternalReference);
+        [property: JsonPropertyName("external_reference")] string? ExternalReference,
+        [property: JsonPropertyName("currency_id")] string? CurrencyId = null);
 
     private sealed record PaymentSearchResponse(
         [property: JsonPropertyName("results")] IReadOnlyList<PaymentResponse>? Results);

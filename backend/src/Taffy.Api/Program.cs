@@ -39,6 +39,10 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 {
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
     o.SerializerOptions.MaxDepth = 16;
+
+    // Anti "mass assignment": si alguien envía campos que no existen (p. ej. "role": "Admin"
+    // al registrarse), la petición se rechaza en vez de ignorarse en silencio.
+    o.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
 });
 
 // ---------- Errores ----------

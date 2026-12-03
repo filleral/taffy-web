@@ -9,4 +9,7 @@ public interface IClock
 public interface IBusinessSettings
 {
     decimal DeliveryFee { get; }
+
+    /// <summary>Zona horaria del negocio (para "un sello por día", cierres, reportes).</summary>
+    TimeZoneInfo TimeZone { get; }
 }

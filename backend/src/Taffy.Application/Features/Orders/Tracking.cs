@@ -91,6 +91,12 @@ internal sealed class PaymentReconciler(IOrderRepository orders, IClock clock, I
             return null;
         }
 
+        // Un pago en otra moneda nunca se acepta como pago del pedido (anti "falsear un pago").
+        if (!string.Equals(payment.Currency, "COP", StringComparison.OrdinalIgnoreCase))
+        {
+            return order;
+        }
+
         switch (payment.Status)
         {
             case GatewayPaymentStatus.Approved:

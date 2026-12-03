@@ -132,8 +132,11 @@ internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
             .SingleAsync(ct);
     }
 
-    public Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct) =>
-        db.Orders.CountAsync(o => o.UserId == userId && o.Status == OrderStatus.Delivered && o.Total > minTotal && o.CreatedAt >= since, ct);
+    public async Task<IReadOnlyList<DateTimeOffset>> GetQualifyingOrderDatesAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct) =>
+        await db.Orders.AsNoTracking()
+            .Where(o => o.UserId == userId && o.Status == OrderStatus.Delivered && o.Total > minTotal && o.CreatedAt >= since)
+            .Select(o => o.CreatedAt)
+            .ToListAsync(ct);
 
     public void Add(Order order) => db.Orders.Add(order);
 }

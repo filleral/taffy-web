@@ -43,7 +43,8 @@ public interface IOrderRepository
     Task<IReadOnlyList<Order>> GetByUserAsync(Guid userId, CancellationToken ct);
     Task<PagedResult<Order>> SearchAsync(OrderStatus? status, int page, int pageSize, CancellationToken ct);
     Task<int> NextNumberAsync(CancellationToken ct);
-    Task<int> CountDeliveredAboveAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct);
+    /// <summary>Fechas (UTC) de los pedidos entregados que califican para sello.</summary>
+    Task<IReadOnlyList<DateTimeOffset>> GetQualifyingOrderDatesAsync(Guid userId, decimal minTotal, DateTimeOffset since, CancellationToken ct);
     void Add(Order order);
 }
 
