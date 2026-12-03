@@ -1,0 +1,122 @@
+// Estilos compartidos por las páginas de gestión de la tienda.
+
+.sub { color: var(--cocoa-soft); max-width: 60ch; margin-top: .4rem; }
+
+// ---------- Tarjetas de cifras ----------
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .9rem; margin-bottom: 1.4rem; }
+.kpi {
+  padding: 1rem 1.1rem; background: #fffdf9; border: 2px solid var(--cocoa); border-radius: 18px; display: grid; gap: .15rem;
+  .k { font-family: var(--font-mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cocoa-soft); }
+  .v { font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 700; line-height: 1.1; }
+  .s { font-size: .8rem; color: var(--cocoa-soft); }
+  &.hot { background: var(--sun-soft); }
+  &.pink { background: var(--blush); }
+  &.dark { background: var(--cocoa); color: var(--cream); .k, .s { color: color-mix(in srgb, var(--cream) 70%, transparent); } }
+}
+.pos { color: var(--green); }
+.neg { color: var(--brand-deep); }
+
+// ---------- Bloques ----------
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 1.2rem; margin-bottom: 1.4rem; }
+.box {
+  background: #fffdf9; border: 2px solid var(--cocoa); border-radius: var(--radius); padding: 1.2rem 1.3rem; min-width: 0;
+  h2 { font-size: 1.35rem; margin-bottom: .8rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  h2 small { font-family: var(--font-body); font-size: .8rem; font-weight: 600; color: var(--cocoa-soft); }
+}
+.box + .box { margin-top: 1.2rem; }
+.grid2 > .box + .box { margin-top: 0; }
+
+// Lista de concepto → valor
+.lines { display: grid; gap: .1rem; margin: 0; }
+.lines > div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px dashed var(--line); }
+.lines > div:last-child { border-bottom: none; }
+.lines dt { color: var(--cocoa-soft); }
+.lines dd { margin: 0; font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.lines .total { border-top: 2px solid var(--cocoa); border-bottom: none; margin-top: .2rem; padding-top: .6rem; dt, dd { color: var(--cocoa); font-weight: 800; } }
+
+// Barras simples (sin librerías)
+.bars { display: grid; gap: .5rem; }
+.bar { display: grid; grid-template-columns: minmax(90px, 9rem) 1fr auto; gap: .6rem; align-items: center; font-size: .88rem; }
+.bar .track { height: 14px; background: var(--blush); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+.bar .fill { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width .6s var(--ease); }
+.bar.best .fill { background: var(--sun); }
+.bar .num { font-size: .82rem; }
+
+.progress { position: relative; height: 22px; background: var(--blush); border: 2px solid var(--cocoa); border-radius: 999px; overflow: hidden; }
+.progress .fill { height: 100%; background: var(--brand); transition: width .6s var(--ease); }
+.progress .ghost { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(45deg, rgba(224,21,122,.25) 0 8px, transparent 8px 16px); }
+.progress-legend { display: flex; justify-content: space-between; font-size: .8rem; margin-top: .35rem; color: var(--cocoa-soft); flex-wrap: wrap; gap: .5rem; }
+
+// Estados
+.state {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 800;
+  border: 1.5px solid currentColor; white-space: nowrap;
+  &.ok { color: var(--green); background: #e6f6ec; }
+  &.warn { color: #9a6a00; background: var(--sun-soft); }
+  &.danger { color: var(--brand-deep); background: var(--blush); }
+  &.info { color: var(--cocoa-soft); background: #f3ece6; }
+}
+
+.alerts { display: grid; gap: .6rem; margin-bottom: 1.4rem; }
+.alert {
+  display: flex; gap: .8rem; align-items: flex-start; padding: .8rem 1rem; border-radius: 16px; border: 2px solid var(--cocoa); background: #fffdf9;
+  text-decoration: none;
+  b { display: block; }
+  p { font-size: .85rem; color: var(--cocoa-soft); }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-top: .35rem; background: var(--cocoa-soft); }
+  &.warn .dot { background: var(--sun); }
+  &.danger .dot { background: var(--brand); }
+  &.ok .dot { background: var(--green); }
+  &[href]:hover { box-shadow: var(--shadow-hard); transform: translate(-2px, -2px); }
+  transition: transform .15s var(--ease), box-shadow .15s;
+}
+
+// Selector segmentado (métodos de pago, pestañas)
+.seg { display: flex; flex-wrap: wrap; gap: .4rem; }
+.seg button, .seg label {
+  padding: .5rem .85rem; border: 2px solid var(--cocoa); border-radius: 999px; background: #fff; color: var(--cocoa); font-weight: 700; cursor: pointer; font-size: .88rem;
+  &.on { background: var(--cocoa); color: var(--cream); }
+}
+
+.month-nav { display: flex; align-items: center; gap: .5rem; }
+.month-nav span { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; min-width: 9.5rem; text-align: center; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--cocoa); background: #fff; font-weight: 800; cursor: pointer;
+  &:hover { background: var(--sun); }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+// Tablas compactas
+.compact td, .compact th { padding: .55rem .75rem; }
+td.r, th.r { text-align: right; }
+tr.rest td { background: #faf6f1; color: var(--cocoa-soft); }
+tr.void td { text-decoration: line-through; opacity: .5; }
+.empty { text-align: center; padding: 2rem !important; color: var(--cocoa-soft); }
+.chip { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: var(--blush); font-size: .72rem; font-weight: 700; }
+
+// ---------- Panel lateral (formularios) ----------
+.scrim { position: fixed; inset: 0; background: rgba(58, 30, 18, .45); z-index: 60; }
+.drawer {
+  position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(560px, 100%); background: var(--cream);
+  border-left: 2px solid var(--cocoa); overflow-y: auto; animation: slide .3s var(--ease);
+  form, .pad { padding: 1.6rem; display: grid; gap: 1rem; }
+  h2 { font-size: 1.8rem; }
+}
+@keyframes slide { from { transform: translateX(100%); } }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-items: end; }
+.row3 { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .5rem; align-items: end; }
+.acts { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+.hint { font-size: .82rem; color: var(--cocoa-soft); }
+.danger-link { background: none; border: none; color: var(--brand-deep); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
+.x { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--cocoa); background: #fff; cursor: pointer; font-weight: 800; }
+
+input.cell { width: 100%; min-width: 70px; padding: .45rem .6rem; border: 2px solid var(--line); border-radius: 10px; background: #fff; font: inherit; }
+input.cell:focus { border-color: var(--brand); outline: none; }
+
+@media (max-width: 560px) {
+  .row2 { grid-template-columns: 1fr; }
+  .row3 { grid-template-columns: 1fr 1fr; }
+  .drawer form, .drawer .pad { padding: 1.2rem; }
+  .bar { grid-template-columns: 6rem 1fr auto; }
+}

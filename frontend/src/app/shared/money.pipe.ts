@@ -6,6 +6,7 @@ const formatter = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 @Pipe({ name: 'money' })
 export class MoneyPipe implements PipeTransform {
   transform(value: number | null | undefined): string {
-    return value == null ? '' : `$${formatter.format(value)}`;
+    if (value == null) return '';
+    return value < 0 ? `-$${formatter.format(-value)}` : `$${formatter.format(value)}`;
   }
 }
