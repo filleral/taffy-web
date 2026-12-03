@@ -2,147 +2,56 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService, problemMessage } from '../../../core/api/api.service';
 import { MenuStore } from '../../../core/api/menu.store';
-import { Category, Product, UpsertProduct } from '../../../core/api/models';
+import { CATEGORY_ICONS, Category, Product, UpsertProduct } from '../../../core/api/models';
 import { ToastService } from '../../../core/ui/toast.service';
+import { FoodIcon } from '../../../shared/food-icon';
 import { MoneyPipe } from '../../../shared/money.pipe';
 
+type Tab = 'platos' | 'categorias';
+
+/** Administración completa del menú: platos, precios, inventario y categorías. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, ReactiveFormsModule],
-  template: `
-    <div class="top">
-      <div>
-        <p class="eyebrow">{{ products().length }} productos · {{ unavailable() }} agotados</p>
-        <h1>Productos <em class="script">y precios</em></h1>
-      </div>
-      <button class="btn btn-brand" type="button" (click)="openNew()">+ Nuevo producto</button>
-    </div>
-
-    <div class="toolbar">
-      <input class="search" type="search" placeholder="Buscar producto…" maxlength="60"
-        [value]="term()" (input)="term.set($any($event.target).value)">
-      <select class="search sel" [value]="catFilter()" (change)="catFilter.set($any($event.target).value)" aria-label="Filtrar por categoría">
-        <option value="">Todas las categorías</option>
-        @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
-      </select>
-    </div>
-
-    <div class="table-wrap table-cards">
-      <table>
-        <thead>
-          <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Destacado</th><th>Disponible</th><th></th></tr>
-        </thead>
-        <tbody>
-          @for (p of filtered(); track p.id) {
-            <tr [class.off]="!p.isAvailable">
-              <td class="main">
-                <b>{{ p.name }}</b>
-                @if (p.badge) { <span class="tag mini">{{ p.badge }}</span> }
-                @if (p.description) { <div class="desc">{{ p.description }}</div> }
-              </td>
-              <td data-label="Categoría">{{ p.categoryName }}</td>
-              <td class="num" data-label="Precio">{{ p.price | money }}</td>
-              <td data-label="Destacado">{{ p.isFeatured ? '★' : '—' }}</td>
-              <td data-label="Disponible">
-                <button type="button" class="switch" [class.on]="p.isAvailable" (click)="toggle(p)"
-                  [attr.aria-label]="(p.isAvailable ? 'Marcar agotado: ' : 'Marcar disponible: ') + p.name"
-                  [attr.aria-pressed]="p.isAvailable"></button>
-              </td>
-              <td data-label=""><button class="btn btn-ghost btn-sm" type="button" (click)="edit(p)">Editar</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (editing() !== undefined) {
-      <div class="scrim" (click)="close()" aria-hidden="true"></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pf-title">
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <h2 id="pf-title">{{ editing() ? 'Editar producto' : 'Nuevo producto' }}</h2>
-          <div class="field">
-            <label for="pf-name">Nombre</label>
-            <input id="pf-name" formControlName="name" maxlength="120">
-          </div>
-          <div class="field">
-            <label for="pf-cat">Categoría</label>
-            <select id="pf-cat" formControlName="categoryId">
-              @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
-            </select>
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label for="pf-price">Precio (COP)</label>
-              <input id="pf-price" type="number" min="1" step="100" formControlName="price">
-            </div>
-            <div class="field">
-              <label for="pf-order">Orden</label>
-              <input id="pf-order" type="number" min="0" formControlName="sortOrder">
-            </div>
-          </div>
-          <div class="field">
-            <label for="pf-desc">Descripción</label>
-            <textarea id="pf-desc" rows="3" formControlName="description" maxlength="500"></textarea>
-          </div>
-          <div class="field">
-            <label for="pf-img">URL de imagen (https, opcional)</label>
-            <input id="pf-img" type="url" formControlName="imageUrl" maxlength="500" placeholder="https://…">
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label for="pf-badge">Etiqueta</label>
-              <input id="pf-badge" formControlName="badge" maxlength="30" placeholder="Ej: Nuevo">
-            </div>
-            <label class="check">
-              <input type="checkbox" formControlName="isFeatured"> Destacar en inicio
-            </label>
-          </div>
-          <div class="acts">
-            <button class="btn btn-ghost" type="button" (click)="close()">Cancelar</button>
-            <button class="btn btn-brand" type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
-          </div>
-        </form>
-      </aside>
-    }
-  `,
-  styleUrls: ['../admin.scss'],
-  styles: `
-    .sel { flex: 0 1 260px; min-width: 200px; }
-    .desc { font-size: .8rem; color: var(--cocoa-soft); max-width: 420px; }
-    .mini { font-size: .6rem; padding: .1rem .45rem; margin-left: .4rem; }
-    .scrim { position: fixed; inset: 0; background: rgba(58,30,18,.45); z-index: 60; }
-    .drawer { position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(480px, 100%); background: var(--cream); border-left: 2px solid var(--cocoa); overflow-y: auto; animation: slide .3s var(--ease); }
-    form { padding: 2rem; display: grid; gap: 1rem; }
-    h2 { font-size: 2rem; margin-bottom: .5rem; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; }
-    @media (max-width: 520px) { form { padding: 1.3rem; } .row2 { grid-template-columns: 1fr; } .sel { flex: 1 1 100%; } }
-    .check { display: flex; gap: .5rem; align-items: center; font-weight: 600; padding-bottom: .9rem; }
-    .check input { width: 20px; height: 20px; accent-color: var(--brand); }
-    .acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
-    @keyframes slide { from { transform: translateX(100%); } }
-  `,
+  imports: [MoneyPipe, ReactiveFormsModule, FoodIcon],
+  templateUrl: './products-admin.html',
+  styleUrls: ['../admin.scss', './products-admin.scss'],
 })
 export default class ProductsAdmin {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
   private readonly menu = inject(MenuStore);
+  private readonly fb = inject(NonNullableFormBuilder);
 
+  protected readonly icons = CATEGORY_ICONS;
+  protected readonly tab = signal<Tab>('platos');
+
+  // ---------- Platos ----------
   protected readonly products = signal<Product[]>([]);
   protected readonly categories = signal<Category[]>([]);
   protected readonly term = signal('');
   protected readonly catFilter = signal('');
+  protected readonly stockFilter = signal<'' | 'low' | 'out'>('');
   /** undefined = cerrado, null = nuevo, Product = edición. */
   protected readonly editing = signal<Product | null | undefined>(undefined);
   protected readonly saving = signal(false);
+  protected readonly savingRow = signal<string | null>(null);
 
   protected readonly unavailable = computed(() => this.products().filter((p) => !p.isAvailable).length);
+  protected readonly lowStock = computed(() => this.products().filter((p) => p.stock !== null && p.stock <= 5).length);
   protected readonly filtered = computed(() => {
     const t = this.term().trim().toLowerCase();
     const c = this.catFilter();
-    return this.products().filter((p) => (!c || p.categoryId === c) && (!t || p.name.toLowerCase().includes(t)));
+    const s = this.stockFilter();
+    return this.products().filter(
+      (p) =>
+        (!c || p.categoryId === c) &&
+        (!t || p.name.toLowerCase().includes(t)) &&
+        (s !== 'low' || (p.stock !== null && p.stock <= 5)) &&
+        (s !== 'out' || !p.isAvailable),
+    );
   });
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
+  protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
     categoryId: ['', Validators.required],
     price: [0, [Validators.required, Validators.min(1), Validators.max(10_000_000)]],
@@ -151,15 +60,34 @@ export default class ProductsAdmin {
     imageUrl: ['', [Validators.maxLength(500), Validators.pattern(/^(https:\/\/.+)?$/)]],
     badge: ['', Validators.maxLength(30)],
     isFeatured: [false],
+    trackStock: [false],
+    stock: [0, [Validators.min(0), Validators.max(100_000)]],
+  });
+
+  // ---------- Ajuste masivo ----------
+  protected readonly adjustOpen = signal(false);
+  protected readonly adjustForm = this.fb.group({
+    categoryId: [''],
+    percent: [10, [Validators.required, Validators.min(-50), Validators.max(100)]],
+    roundTo: [100],
+  });
+
+  // ---------- Categorías ----------
+  protected readonly catEditing = signal<Category | null | undefined>(undefined);
+  protected readonly catForm = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(80)]],
+    icon: ['combo', Validators.required],
+    sortOrder: [10, [Validators.min(0), Validators.max(1000)]],
   });
 
   constructor() {
     this.reload();
-    this.api.categories().subscribe((c) => this.categories.set(c));
   }
 
+  // ===== Platos =====
+
   protected openNew(): void {
-    this.form.reset({ categoryId: this.categories()[0]?.id ?? '', price: 1000 });
+    this.form.reset({ categoryId: this.catFilter() || this.categories()[0]?.id || '', price: 1000, trackStock: false, stock: 0 });
     this.editing.set(null);
   }
 
@@ -167,6 +95,7 @@ export default class ProductsAdmin {
     this.form.reset({
       name: p.name, categoryId: p.categoryId, price: p.price, sortOrder: p.sortOrder,
       description: p.description ?? '', imageUrl: p.imageUrl ?? '', badge: p.badge ?? '', isFeatured: p.isFeatured,
+      trackStock: p.stock !== null, stock: p.stock ?? 0,
     });
     this.editing.set(p);
   }
@@ -176,30 +105,62 @@ export default class ProductsAdmin {
   }
 
   protected save(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const v = this.form.getRawValue();
     const body: UpsertProduct = {
-      ...v,
+      categoryId: v.categoryId,
+      name: v.name.trim(),
       description: v.description.trim() || null,
+      price: Number(v.price),
       imageUrl: v.imageUrl.trim() || null,
+      isFeatured: v.isFeatured,
       badge: v.badge.trim() || null,
+      sortOrder: Number(v.sortOrder),
+      stock: v.trackStock ? Number(v.stock) : null,
     };
     const current = this.editing();
-    const req = current ? this.api.updateProduct(current.id, body) : this.api.createProduct(body);
-
     this.saving.set(true);
-    req.subscribe({
+    (current ? this.api.updateProduct(current.id, body) : this.api.createProduct(body)).subscribe({
       next: () => {
-        this.toast.ok(current ? 'Producto actualizado.' : 'Producto creado.');
+        this.toast.ok(current ? 'Plato actualizado.' : 'Plato creado. Ya aparece en el menú.');
         this.saving.set(false);
         this.close();
         this.reload();
+        this.menu.load(true);
       },
       error: (e: unknown) => {
         this.toast.error(problemMessage(e));
         this.saving.set(false);
       },
     });
+  }
+
+  /** Precio editado directamente en la tabla. */
+  protected savePrice(p: Product, raw: string): void {
+    const price = Number(raw);
+    if (!raw || price === p.price) return;
+    if (!Number.isFinite(price) || price <= 0) {
+      this.toast.error('Precio inválido.');
+      this.refreshRows();
+      return;
+    }
+    this.quick(p, { price }, `${p.name}: nuevo precio guardado.`);
+  }
+
+  /** Inventario editado en la tabla. Vacío = sin límite. */
+  protected saveStock(p: Product, raw: string): void {
+    const value = raw.trim();
+    const stock = value === '' ? null : Number(value);
+    if (stock === p.stock) return;
+    if (stock !== null && (!Number.isInteger(stock) || stock < 0)) {
+      this.toast.error('Cantidad inválida.');
+      this.refreshRows();
+      return;
+    }
+    this.quick(p, { setStock: true, stock }, stock === null ? `${p.name}: sin límite.` : `${p.name}: quedan ${stock}.`);
   }
 
   protected toggle(p: Product): void {
@@ -217,7 +178,139 @@ export default class ProductsAdmin {
     });
   }
 
+  protected remove(p: Product): void {
+    if (!confirm(`¿Eliminar "${p.name}" del menú?\n\nLos pedidos anteriores conservan su historial.`)) return;
+    this.api.deleteProduct(p.id).subscribe({
+      next: () => {
+        this.products.update((list) => list.filter((x) => x.id !== p.id));
+        this.toast.ok(`"${p.name}" eliminado.`);
+        this.menu.load(true);
+        this.loadCategories();
+      },
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
+  }
+
+  protected applyAdjust(): void {
+    if (this.adjustForm.invalid) return;
+    const v = this.adjustForm.getRawValue();
+    const percent = Number(v.percent);
+    const scope = v.categoryId ? this.categories().find((c) => c.id === v.categoryId)?.name : 'todo el menú';
+    if (!confirm(`¿${percent > 0 ? 'Subir' : 'Bajar'} ${Math.abs(percent)} % los precios de ${scope}?`)) return;
+    this.api.adjustPrices(v.categoryId || null, percent, Number(v.roundTo)).subscribe({
+      next: ({ updated }) => {
+        this.toast.ok(`${updated} precios actualizados.`);
+        this.adjustOpen.set(false);
+        this.reload();
+        this.menu.load(true);
+      },
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
+  }
+
+  /** Vista previa del ajuste sobre un precio de ejemplo (misma fórmula que el servidor). */
+  protected preview(price: number): number {
+    const v = this.adjustForm.getRawValue();
+    const round = Number(v.roundTo) || 1;
+    return Math.max(round, Math.round((price * (1 + Number(v.percent) / 100)) / round) * round);
+  }
+
+  // ===== Categorías =====
+
+  protected newCategory(): void {
+    const next = Math.max(0, ...this.categories().map((c) => c.sortOrder)) + 1;
+    this.catForm.reset({ name: '', icon: 'combo', sortOrder: next });
+    this.catEditing.set(null);
+  }
+
+  protected editCategory(c: Category): void {
+    this.catForm.reset({ name: c.name, icon: c.icon, sortOrder: c.sortOrder });
+    this.catEditing.set(c);
+  }
+
+  protected saveCategory(): void {
+    if (this.catForm.invalid) return;
+    const v = this.catForm.getRawValue();
+    const body = { name: v.name.trim(), icon: v.icon, sortOrder: Number(v.sortOrder) };
+    const current = this.catEditing();
+    (current ? this.api.updateCategory(current.id, body) : this.api.createCategory(body)).subscribe({
+      next: () => {
+        this.toast.ok(current ? 'Categoría actualizada.' : 'Categoría creada.');
+        this.catEditing.set(undefined);
+        this.loadCategories();
+        this.menu.load(true);
+      },
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
+  }
+
+  protected removeCategory(c: Category): void {
+    if (c.productCount > 0) {
+      this.toast.error(`"${c.name}" tiene ${c.productCount} platos. Muévelos o elimínalos primero.`);
+      return;
+    }
+    if (!confirm(`¿Eliminar la categoría "${c.name}"?`)) return;
+    this.api.deleteCategory(c.id).subscribe({
+      next: () => {
+        this.toast.ok('Categoría eliminada.');
+        this.loadCategories();
+        this.menu.load(true);
+      },
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
+  }
+
+  /** Sube o baja la categoría intercambiando su orden con la vecina. */
+  protected moveCategory(c: Category, delta: -1 | 1): void {
+    const list = this.categories();
+    const i = list.findIndex((x) => x.id === c.id);
+    const other = list[i + delta];
+    if (!other) return;
+    const a = { name: c.name, icon: c.icon, sortOrder: other.sortOrder };
+    const b = { name: other.name, icon: other.icon, sortOrder: c.sortOrder === other.sortOrder ? c.sortOrder + delta : c.sortOrder };
+    this.api.updateCategory(c.id, a).subscribe({
+      next: () =>
+        this.api.updateCategory(other.id, b).subscribe({
+          next: () => {
+            this.loadCategories();
+            this.menu.load(true);
+          },
+          error: (e: unknown) => this.toast.error(problemMessage(e)),
+        }),
+      error: (e: unknown) => this.toast.error(problemMessage(e)),
+    });
+  }
+
+  // ===== Utilidades =====
+
+  private quick(p: Product, change: { price?: number; setStock?: boolean; stock?: number | null }, ok: string): void {
+    this.savingRow.set(p.id);
+    this.api.quickEditProduct(p.id, change).subscribe({
+      next: (updated) => {
+        this.products.update((list) => list.map((x) => (x.id === p.id ? { ...updated, categoryName: x.categoryName } : x)));
+        this.savingRow.set(null);
+        this.toast.ok(ok);
+        this.menu.load(true);
+      },
+      error: (e: unknown) => {
+        this.savingRow.set(null);
+        this.toast.error(problemMessage(e));
+        this.reload();
+      },
+    });
+  }
+
   private reload(): void {
     this.api.adminProducts().subscribe((list) => this.products.set(list));
+    this.loadCategories();
+  }
+
+  /** Re-pinta las filas para descartar un valor inválido escrito en un input. */
+  private refreshRows(): void {
+    this.products.update((l) => l.map((p) => ({ ...p })));
+  }
+
+  private loadCategories(): void {
+    this.api.adminCategories().subscribe((c) => this.categories.set(c));
   }
 }

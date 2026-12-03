@@ -1,5 +1,6 @@
 using Taffy.Application.Abstractions.Messaging;
 using Taffy.Application.Abstractions.Persistence;
+using Taffy.Application.Abstractions.Services;
 using Taffy.Application.Common;
 using Taffy.Application.Features.Menu;
 using Taffy.Domain.Common;
@@ -89,7 +90,7 @@ internal sealed class UpdateCategoryHandler(ICategoryRepository categories, IUni
 
 public sealed record DeleteCategoryCommand(Guid Id) : ICommand<Unit>;
 
-internal sealed class DeleteCategoryHandler(ICategoryRepository categories, IUnitOfWork uow)
+internal sealed class DeleteCategoryHandler(ICategoryRepository categories, IClock clock, IUnitOfWork uow)
     : IRequestHandler<DeleteCategoryCommand, Unit>
 {
     public async Task<Result<Unit>> Handle(DeleteCategoryCommand request, CancellationToken cancellationToken)
@@ -104,7 +105,7 @@ internal sealed class DeleteCategoryHandler(ICategoryRepository categories, IUni
             return DomainErrors.Category.HasProducts;
         }
 
-        categories.Remove(category);
+        category.Delete(clock.UtcNow);
         await uow.SaveChangesAsync(cancellationToken);
         return Unit.Value;
     }

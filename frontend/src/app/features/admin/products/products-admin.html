@@ -1,0 +1,253 @@
+<div class="top">
+  <div>
+    <p class="eyebrow">{{ products().length }} platos · {{ categories().length }} categorías · {{ unavailable() }} agotados</p>
+    <h1>Tu <em class="script">menú</em></h1>
+  </div>
+  <div class="top-actions">
+    @if (tab() === 'platos') {
+      <button class="btn btn-cream btn-sm" type="button" (click)="adjustOpen.set(true)">% Ajustar precios</button>
+      <button class="btn btn-brand" type="button" (click)="openNew()">+ Nuevo plato</button>
+    } @else {
+      <button class="btn btn-brand" type="button" (click)="newCategory()">+ Nueva categoría</button>
+    }
+  </div>
+</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" type="button" [class.on]="tab() === 'platos'" [attr.aria-selected]="tab() === 'platos'" (click)="tab.set('platos')">
+    Platos <span class="pill">{{ products().length }}</span>
+  </button>
+  <button role="tab" type="button" [class.on]="tab() === 'categorias'" [attr.aria-selected]="tab() === 'categorias'" (click)="tab.set('categorias')">
+    Categorías <span class="pill">{{ categories().length }}</span>
+  </button>
+</div>
+
+@if (tab() === 'platos') {
+  <div class="toolbar">
+    <input class="search" type="search" placeholder="Buscar plato…" maxlength="60"
+      [value]="term()" (input)="term.set($any($event.target).value)">
+    <select class="search sel" [value]="catFilter()" (change)="catFilter.set($any($event.target).value)" aria-label="Filtrar por categoría">
+      <option value="">Todas las categorías</option>
+      @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+    </select>
+    <div class="chips">
+      <button type="button" [class.on]="stockFilter() === ''" (click)="stockFilter.set('')">Todos</button>
+      <button type="button" [class.on]="stockFilter() === 'low'" (click)="stockFilter.set('low')">Pocas unidades ({{ lowStock() }})</button>
+      <button type="button" [class.on]="stockFilter() === 'out'" (click)="stockFilter.set('out')">Agotados ({{ unavailable() }})</button>
+    </div>
+  </div>
+
+  <p class="tip">💡 Cambia el <b>precio</b> o las <b>unidades</b> directo en la tabla y presiona Enter. Deja unidades vacío para "sin límite".</p>
+
+  <div class="table-wrap table-cards">
+    <table>
+      <thead>
+        <tr><th>Plato</th><th>Categoría</th><th>Precio</th><th>Unidades</th><th>Disponible</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (p of filtered(); track p.id) {
+          <tr [class.off]="!p.isAvailable" [class.busy]="savingRow() === p.id">
+            <td class="main">
+              <b>{{ p.name }}</b>
+              @if (p.isFeatured) { <span class="star" title="Destacado en el inicio">★</span> }
+              @if (p.badge) { <span class="tag mini">{{ p.badge }}</span> }
+              @if (p.description) { <div class="desc">{{ p.description }}</div> }
+            </td>
+            <td data-label="Categoría">{{ p.categoryName }}</td>
+            <td data-label="Precio">
+              <label class="money-input">
+                <span>$</span>
+                <input type="number" min="100" step="100" [value]="p.price" [attr.aria-label]="'Precio de ' + p.name"
+                  (keydown.enter)="$any($event.target).blur()" (blur)="savePrice(p, $any($event.target).value)">
+              </label>
+            </td>
+            <td data-label="Unidades">
+              <input class="stock-input" type="number" min="0" step="1" [value]="p.stock ?? ''" placeholder="∞"
+                [class.low]="p.stock !== null && p.stock <= 5" [attr.aria-label]="'Unidades de ' + p.name"
+                (keydown.enter)="$any($event.target).blur()" (blur)="saveStock(p, $any($event.target).value)">
+            </td>
+            <td data-label="Disponible">
+              <button type="button" class="switch" [class.on]="p.isAvailable" (click)="toggle(p)"
+                [attr.aria-label]="(p.isAvailable ? 'Marcar agotado: ' : 'Marcar disponible: ') + p.name"
+                [attr.aria-pressed]="p.isAvailable"></button>
+            </td>
+            <td data-label="" class="row-actions">
+              <button class="btn btn-ghost btn-sm" type="button" (click)="edit(p)">Editar</button>
+              <button class="btn btn-ghost btn-sm danger" type="button" (click)="remove(p)" [attr.aria-label]="'Eliminar ' + p.name">🗑</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td class="empty" colspan="6">No hay platos con ese filtro.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="cats">
+    @for (c of categories(); track c.id; let first = $first; let last = $last) {
+      <article class="cat card">
+        <app-food-icon [name]="c.icon" [size]="44" />
+        <div class="cat-info">
+          <b>{{ c.name }}</b>
+          <span class="mono">{{ c.productCount }} platos · orden {{ c.sortOrder }}</span>
+        </div>
+        <div class="cat-actions">
+          <button class="btn btn-ghost btn-sm" type="button" (click)="moveCategory(c, -1)" [disabled]="first" aria-label="Subir">↑</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="moveCategory(c, 1)" [disabled]="last" aria-label="Bajar">↓</button>
+          <button class="btn btn-ghost btn-sm" type="button" (click)="editCategory(c)">Editar</button>
+          <button class="btn btn-ghost btn-sm danger" type="button" (click)="removeCategory(c)" [attr.aria-label]="'Eliminar ' + c.name">🗑</button>
+        </div>
+      </article>
+    }
+  </div>
+}
+
+<!-- ===== Formulario de plato ===== -->
+@if (editing() !== undefined) {
+  <div class="scrim" (click)="close()" aria-hidden="true"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="pf-title">
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 id="pf-title">{{ editing() ? 'Editar plato' : 'Nuevo plato' }}</h2>
+      <div class="field">
+        <label for="pf-name">Nombre</label>
+        <input id="pf-name" formControlName="name" maxlength="120" placeholder="Ej: Hamburguesa hawaiana">
+      </div>
+      <div class="field">
+        <label for="pf-cat">Categoría</label>
+        <select id="pf-cat" formControlName="categoryId">
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pf-price">Precio (COP)</label>
+          <input id="pf-price" type="number" min="100" step="100" formControlName="price">
+        </div>
+        <div class="field">
+          <label for="pf-order">Orden en la categoría</label>
+          <input id="pf-order" type="number" min="0" formControlName="sortOrder">
+        </div>
+      </div>
+      <div class="field">
+        <label for="pf-desc">Descripción</label>
+        <textarea id="pf-desc" rows="3" formControlName="description" maxlength="500" placeholder="Qué lleva, tamaño…"></textarea>
+      </div>
+
+      <fieldset class="stockbox">
+        <label class="check">
+          <input type="checkbox" formControlName="trackStock"> Controlar unidades disponibles
+        </label>
+        @if (form.controls.trackStock.value) {
+          <div class="field">
+            <label for="pf-stock">Unidades disponibles hoy</label>
+            <input id="pf-stock" type="number" min="0" step="1" formControlName="stock">
+            <span class="hint">Se descuentan con cada pedido. En 0 el plato se marca agotado solo.</span>
+          </div>
+        } @else {
+          <p class="hint">Sin límite: el plato siempre está disponible hasta que lo marques agotado.</p>
+        }
+      </fieldset>
+
+      <div class="field">
+        <label for="pf-img">URL de imagen (https, opcional)</label>
+        <input id="pf-img" type="url" formControlName="imageUrl" maxlength="500" placeholder="https://…">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="pf-badge">Etiqueta</label>
+          <input id="pf-badge" formControlName="badge" maxlength="30" placeholder="Ej: Nuevo">
+        </div>
+        <label class="check">
+          <input type="checkbox" formControlName="isFeatured"> Destacar en el inicio
+        </label>
+      </div>
+      <div class="acts">
+        @if (editing(); as p) {
+          <button class="btn btn-ghost danger" type="button" (click)="close(); remove(p)">Eliminar</button>
+        }
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" (click)="close()">Cancelar</button>
+        <button class="btn btn-brand" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- ===== Ajuste masivo de precios ===== -->
+@if (adjustOpen()) {
+  <div class="scrim" (click)="adjustOpen.set(false)" aria-hidden="true"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="adj-title">
+    <form [formGroup]="adjustForm" (ngSubmit)="applyAdjust()" novalidate>
+      <h2 id="adj-title">Ajustar precios</h2>
+      <p class="hint">Útil cuando suben los insumos: cambia muchos precios de una vez.</p>
+      <div class="field">
+        <label for="adj-cat">¿A qué platos?</label>
+        <select id="adj-cat" formControlName="categoryId">
+          <option value="">Todo el menú</option>
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="adj-pct">Porcentaje (%)</label>
+          <input id="adj-pct" type="number" min="-50" max="100" step="1" formControlName="percent">
+          <span class="hint">Negativo para bajar.</span>
+        </div>
+        <div class="field">
+          <label for="adj-round">Redondear a</label>
+          <select id="adj-round" formControlName="roundTo">
+            <option [value]="100">$100</option>
+            <option [value]="500">$500</option>
+            <option [value]="1000">$1.000</option>
+          </select>
+        </div>
+      </div>
+      <div class="preview card">
+        <p class="eyebrow">Ejemplo</p>
+        <p class="mono">{{ 3000 | money }} → <b>{{ preview(3000) | money }}</b></p>
+        <p class="mono">{{ 9000 | money }} → <b>{{ preview(9000) | money }}</b></p>
+        <p class="mono">{{ 24000 | money }} → <b>{{ preview(24000) | money }}</b></p>
+      </div>
+      <div class="acts">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" (click)="adjustOpen.set(false)">Cancelar</button>
+        <button class="btn btn-brand" type="submit" [disabled]="adjustForm.invalid">Aplicar</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- ===== Formulario de categoría ===== -->
+@if (catEditing() !== undefined) {
+  <div class="scrim" (click)="catEditing.set(undefined)" aria-hidden="true"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cf-title">
+    <form [formGroup]="catForm" (ngSubmit)="saveCategory()" novalidate>
+      <h2 id="cf-title">{{ catEditing() ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+      <div class="field">
+        <label for="cf-name">Nombre</label>
+        <input id="cf-name" formControlName="name" maxlength="80" placeholder="Ej: Desayunos">
+      </div>
+      <div class="field">
+        <span class="lbl">Ícono</span>
+        <div class="icon-grid" role="radiogroup" aria-label="Ícono">
+          @for (i of icons; track i.value) {
+            <label class="icon-opt" [class.on]="catForm.controls.icon.value === i.value" [title]="i.label">
+              <input type="radio" formControlName="icon" [value]="i.value" class="sr-only">
+              <app-food-icon [name]="i.value" [size]="40" />
+              <small>{{ i.label }}</small>
+            </label>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="cf-order">Orden en el menú</label>
+        <input id="cf-order" type="number" min="0" max="1000" formControlName="sortOrder">
+      </div>
+      <div class="acts">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" (click)="catEditing.set(undefined)">Cancelar</button>
+        <button class="btn btn-brand" type="submit" [disabled]="catForm.invalid">Guardar</button>
+      </div>
+    </form>
+  </aside>
+}

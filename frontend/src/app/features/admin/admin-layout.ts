@@ -69,7 +69,7 @@ export default class AdminLayout {
   protected readonly links = [
     { path: '/admin', label: 'Resumen', icon: '◎' },
     { path: '/admin/pedidos', label: 'Pedidos', icon: '▤' },
-    { path: '/admin/productos', label: 'Productos', icon: '◆' },
+    { path: '/admin/productos', label: 'Menú', icon: '◆' },
     { path: '/admin/usuarios', label: 'Usuarios', icon: '☺' },
   ];
 }

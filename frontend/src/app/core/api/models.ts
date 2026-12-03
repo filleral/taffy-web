@@ -33,6 +33,8 @@ export interface Product {
   isFeatured: boolean;
   badge: string | null;
   sortOrder: number;
+  /** null = sin límite de inventario */
+  stock: number | null;
 }
 
 export interface Category {
@@ -41,7 +43,26 @@ export interface Category {
   slug: string;
   icon: string;
   sortOrder: number;
+  productCount: number;
 }
+
+export interface UpsertCategory {
+  name: string;
+  icon: string;
+  sortOrder: number;
+}
+
+export const CATEGORY_ICONS: { value: string; label: string }[] = [
+  { value: 'combo', label: 'Combo' },
+  { value: 'burger', label: 'Hamburguesa' },
+  { value: 'hotdog', label: 'Perro / salchipapa' },
+  { value: 'empanada', label: 'Empanada / arepa' },
+  { value: 'patacon', label: 'Patacón' },
+  { value: 'share', label: 'Para compartir' },
+  { value: 'drink', label: 'Bebida' },
+  { value: 'snack', label: 'Mecato' },
+  { value: 'candy', label: 'Dulce' },
+];
 
 export interface MenuCategory {
   id: string;
@@ -194,6 +215,7 @@ export interface UpsertProduct {
   isFeatured: boolean;
   badge: string | null;
   sortOrder: number;
+  stock: number | null;
 }
 
 /** ProblemDetails (RFC 9457) devuelto por la API. */

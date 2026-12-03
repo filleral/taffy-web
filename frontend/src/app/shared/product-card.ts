@@ -23,6 +23,9 @@ import { MoneyPipe } from './money.pipe';
         }
       </div>
       <div class="body">
+        @if (left() !== null && left()! <= 5) {
+          <p class="left">🔥 ¡Quedan {{ left() }}!</p>
+        }
         <h3>{{ product().name }}</h3>
         @if (product().description) {
           <p class="desc">{{ product().description }}</p>
@@ -39,7 +42,7 @@ import { MoneyPipe } from './money.pipe';
           <div class="stepper" role="group" [attr.aria-label]="'Cantidad de ' + product().name">
             <button type="button" (click)="cart.setQuantity(product().id, qty() - 1)" aria-label="Quitar uno">−</button>
             <span aria-live="polite">{{ qty() }}</span>
-            <button type="button" (click)="cart.add(product())" aria-label="Agregar uno">+</button>
+            <button type="button" (click)="cart.add(product())" [disabled]="maxed()" aria-label="Agregar uno">+</button>
           </div>
         }
       </div>
@@ -90,6 +93,8 @@ import { MoneyPipe } from './money.pipe';
       width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--cream); color: var(--cocoa);
       font-weight: 800; cursor: pointer;
     }
+    .stepper button:disabled { opacity: .4; cursor: not-allowed; }
+    .left { font-size: .78rem; font-weight: 800; color: var(--brand-deep); margin-bottom: .2rem; }
     .stepper span { min-width: 26px; text-align: center; font-family: var(--font-mono); font-weight: 700; }
     .big { padding: 1.5rem; }
     .big h3 { font-size: 1.6rem; }
@@ -111,6 +116,10 @@ export class ProductCard {
     if (this.qty() === 0) this.cart.add(this.product());
     void this.router.navigateByUrl('/pedido');
   }
+
+  /** Unidades disponibles (null = sin límite). */
+  protected readonly left = computed(() => this.product().stock);
+  protected readonly maxed = computed(() => this.left() !== null && this.qty() >= this.left()!);
 
   protected readonly photo = computed(() => photoFor(this.product().slug, this.product().imageUrl));
 }

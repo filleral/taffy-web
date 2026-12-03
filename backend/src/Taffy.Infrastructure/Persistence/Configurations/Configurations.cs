@@ -59,7 +59,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         b.ToTable("Categories");
         b.ConfigureAudit();
         b.Property(x => x.Name).HasMaxLength(80).IsRequired();
-        b.Property(x => x.Slug).HasMaxLength(80).IsRequired();
+        b.Property(x => x.Slug).HasMaxLength(120).IsRequired();
         b.HasIndex(x => x.Slug).IsUnique();
         b.Property(x => x.Icon).HasMaxLength(30);
         b.HasMany(x => x.Products).WithOne(p => p.Category).HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);

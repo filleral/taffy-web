@@ -30,7 +30,6 @@ public interface ICategoryRepository
     Task<bool> HasProductsAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyDictionary<Guid, int>> CountProductsAsync(CancellationToken ct);
     void Add(Category category);
-    void Remove(Category category);
 }
 
 public interface IProductRepository

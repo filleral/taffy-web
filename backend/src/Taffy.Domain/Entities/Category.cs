@@ -20,7 +20,23 @@ public sealed class Category : AuditableEntity
     public string Slug { get; private set; } = string.Empty;
     public string Icon { get; private set; } = string.Empty;
     public int SortOrder { get; private set; }
+
+    /// <summary>Borrado lógico: los platos eliminados (y sus pedidos) siguen apuntando a la categoría.</summary>
+    public bool IsDeleted { get; private set; }
+    public DateTimeOffset? DeletedAt { get; private set; }
     public IReadOnlyCollection<Product> Products => _products;
+
+    public void Delete(DateTimeOffset now)
+    {
+        if (IsDeleted)
+        {
+            return;
+        }
+
+        IsDeleted = true;
+        DeletedAt = now;
+        Slug = $"{Slug}--eliminada-{Id.ToString("N")[..8]}";
+    }
 
     public void Update(string name, string slug, string icon, int sortOrder)
     {

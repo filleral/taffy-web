@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminUser, Category, CreateOrder, CreateOrderResult, Dashboard, DeliveryType, DeliveryZone, Loyalty, Menu, PaymentOptions, Quote, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
+  AdminUser, Category, CreateOrder, UpsertCategory, CreateOrderResult, Dashboard, DeliveryType, DeliveryZone, Loyalty, Menu, PaymentOptions, Quote, Order, OrderStatus, Paged, Problem, Product, Role, UpsertProduct,
 } from './models';
 
 /** Único punto de acceso HTTP a la API (SRP). Los componentes nunca usan HttpClient directamente. */
@@ -86,6 +86,38 @@ export class ApiService {
 
   updateProduct(id: string, body: UpsertProduct): Observable<Product> {
     return this.http.put<Product>(`${this.base}/admin/products/${encodeURIComponent(id)}`, body);
+  }
+
+  quickEditProduct(id: string, change: { price?: number | null; setStock?: boolean; stock?: number | null }): Observable<Product> {
+    return this.http.patch<Product>(`${this.base}/admin/products/${encodeURIComponent(id)}/quick`, {
+      price: change.price ?? null,
+      setStock: change.setStock ?? false,
+      stock: change.stock ?? null,
+    });
+  }
+
+  deleteProduct(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/admin/products/${encodeURIComponent(id)}`);
+  }
+
+  adjustPrices(categoryId: string | null, percent: number, roundTo = 100): Observable<{ updated: number }> {
+    return this.http.post<{ updated: number }>(`${this.base}/admin/products/adjust-prices`, { categoryId, percent, roundTo });
+  }
+
+  adminCategories(): Observable<Category[]> {
+    return this.http.get<Category[]>(`${this.base}/admin/categories`);
+  }
+
+  createCategory(body: UpsertCategory): Observable<Category> {
+    return this.http.post<Category>(`${this.base}/admin/categories`, body);
+  }
+
+  updateCategory(id: string, body: UpsertCategory): Observable<Category> {
+    return this.http.put<Category>(`${this.base}/admin/categories/${encodeURIComponent(id)}`, body);
+  }
+
+  deleteCategory(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/admin/categories/${encodeURIComponent(id)}`);
   }
 
   setAvailability(id: string, isAvailable: boolean): Observable<void> {

@@ -54,11 +54,11 @@ internal sealed class UserRepository(TaffyDbContext db) : IUserRepository
 internal sealed class CategoryRepository(TaffyDbContext db) : ICategoryRepository
 {
     public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct) =>
-        await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
+        await db.Categories.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
 
-    public Task<Category?> GetByIdAsync(Guid id, CancellationToken ct) => db.Categories.FirstOrDefaultAsync(c => c.Id == id, ct);
+    public Task<Category?> GetByIdAsync(Guid id, CancellationToken ct) => db.Categories.FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted, ct);
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken ct) => db.Categories.AnyAsync(c => c.Id == id, ct);
+    public Task<bool> ExistsAsync(Guid id, CancellationToken ct) => db.Categories.AnyAsync(c => c.Id == id && !c.IsDeleted, ct);
 
     public Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct) =>
         db.Categories.AnyAsync(c => c.Slug == slug && (excludeId == null || c.Id != excludeId), ct);
@@ -72,8 +72,6 @@ internal sealed class CategoryRepository(TaffyDbContext db) : ICategoryRepositor
             .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
     public void Add(Category category) => db.Categories.Add(category);
-
-    public void Remove(Category category) => db.Categories.Remove(category);
 }
 
 internal sealed class ProductRepository(TaffyDbContext db) : IProductRepository
