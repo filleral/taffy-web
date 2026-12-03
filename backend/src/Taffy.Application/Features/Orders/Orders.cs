@@ -170,10 +170,19 @@ internal sealed class CreateOrderHandler(
 
         foreach (var item in request.Items)
         {
-            var added = order.AddItem(catalog[item.ProductId], item.Quantity);
+            var product = catalog[item.ProductId];
+            var added = order.AddItem(product, item.Quantity);
             if (added.IsFailure)
             {
                 return added.Error;
+            }
+
+            // Inventario: se descuenta al pedir (si el plato lo controla). La concurrencia optimista
+            // del producto evita vender la última unidad dos veces.
+            var stock = product.DecreaseStock(item.Quantity);
+            if (stock.IsFailure)
+            {
+                return stock.Error;
             }
         }
 
@@ -248,7 +257,24 @@ internal sealed class GetOrderByIdHandler(IOrderRepository orders, ICurrentUser 
 
 public sealed record CancelMyOrderCommand(Guid Id) : ICommand<OrderDto>;
 
-internal sealed class CancelMyOrderHandler(IOrderRepository orders, ICurrentUser currentUser, IUnitOfWork uow)
+/// <summary>Devuelve al inventario lo de un pedido cancelado.</summary>
+internal sealed class StockRestorer(IProductRepository products)
+{
+    public async Task RestoreAsync(Order order, CancellationToken ct)
+    {
+        var ids = order.Items.Select(i => i.ProductId).Distinct().ToList();
+        var byId = (await products.GetByIdsAsync(ids, ct)).ToDictionary(p => p.Id);
+        foreach (var item in order.Items)
+        {
+            if (byId.TryGetValue(item.ProductId, out var product))
+            {
+                product.IncreaseStock(item.Quantity);
+            }
+        }
+    }
+}
+
+internal sealed class CancelMyOrderHandler(IOrderRepository orders, ICurrentUser currentUser, StockRestorer stock, IUnitOfWork uow)
     : IRequestHandler<CancelMyOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(CancelMyOrderCommand request, CancellationToken cancellationToken)
@@ -265,6 +291,7 @@ internal sealed class CancelMyOrderHandler(IOrderRepository orders, ICurrentUser
             return result.Error;
         }
 
+        await stock.RestoreAsync(order, cancellationToken);
         await uow.SaveChangesAsync(cancellationToken);
         return order.ToDto();
     }
@@ -291,7 +318,7 @@ internal sealed class SearchOrdersHandler(IOrderRepository orders)
 
 public sealed record UpdateOrderStatusCommand(Guid Id, OrderStatus Status) : ICommand<OrderDto>;
 
-internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, IUnitOfWork uow)
+internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, StockRestorer stock, IUnitOfWork uow)
     : IRequestHandler<UpdateOrderStatusCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
@@ -306,6 +333,11 @@ internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, IUnitOfW
         if (result.IsFailure)
         {
             return result.Error;
+        }
+
+        if (request.Status == OrderStatus.Cancelled)
+        {
+            await stock.RestoreAsync(order, cancellationToken);
         }
 
         await uow.SaveChangesAsync(cancellationToken);

@@ -22,9 +22,10 @@ public sealed class Category : AuditableEntity
     public int SortOrder { get; private set; }
     public IReadOnlyCollection<Product> Products => _products;
 
-    public void Update(string name, string icon, int sortOrder)
+    public void Update(string name, string slug, string icon, int sortOrder)
     {
         Name = name.Trim();
+        Slug = slug;
         Icon = icon;
         SortOrder = sortOrder;
     }

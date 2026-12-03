@@ -132,6 +132,63 @@ public class OrderTests
     }
 }
 
+public class ProductStockTests
+{
+    private static Product New(decimal price = 9000) =>
+        Product.Create(Guid.NewGuid(), "Hamburguesa", "hamburguesa", null, price).Value;
+
+    [Fact]
+    public void Sin_limite_no_descuenta()
+    {
+        var p = New();
+        Assert.True(p.DecreaseStock(100).IsSuccess);
+        Assert.Null(p.Stock);
+    }
+
+    [Fact]
+    public void Al_llegar_a_cero_queda_agotado_y_al_devolver_vuelve()
+    {
+        var p = New();
+        p.SetStock(3);
+
+        Assert.True(p.DecreaseStock(3).IsSuccess);
+        Assert.Equal(0, p.Stock);
+        Assert.False(p.IsAvailable);
+
+        p.IncreaseStock(2);
+        Assert.Equal(2, p.Stock);
+        Assert.True(p.IsAvailable);
+    }
+
+    [Fact]
+    public void No_vende_mas_de_lo_que_hay()
+    {
+        var p = New();
+        p.SetStock(2);
+        Assert.Equal("Product.OutOfStock", p.DecreaseStock(3).Error.Code);
+        Assert.Equal(2, p.Stock);
+    }
+
+    [Fact]
+    public void Inventario_negativo_no_se_permite() =>
+        Assert.Equal(DomainErrors.Product.InvalidStock, New().SetStock(-5).Error);
+
+    [Fact]
+    public void Eliminar_oculta_el_plato_y_libera_el_nombre()
+    {
+        var p = New();
+        p.Delete(DateTimeOffset.UtcNow);
+
+        Assert.True(p.IsDeleted);
+        Assert.False(p.IsAvailable);
+        Assert.NotEqual("hamburguesa", p.Slug);
+    }
+
+    [Fact]
+    public void Precio_invalido_se_rechaza() =>
+        Assert.Equal(DomainErrors.Product.InvalidPrice, New().ChangePrice(0).Error);
+}
+
 public class UserTests
 {
     [Fact]

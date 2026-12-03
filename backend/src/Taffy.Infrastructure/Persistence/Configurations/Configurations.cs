@@ -80,6 +80,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.ImageUrl).HasMaxLength(500);
         b.Property(x => x.Badge).HasMaxLength(30);
         b.HasIndex(x => new { x.CategoryId, x.IsAvailable });
+        b.HasIndex(x => x.IsDeleted);
     }
 }
 

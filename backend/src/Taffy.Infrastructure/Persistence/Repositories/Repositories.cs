@@ -54,22 +54,44 @@ internal sealed class UserRepository(TaffyDbContext db) : IUserRepository
 internal sealed class CategoryRepository(TaffyDbContext db) : ICategoryRepository
 {
     public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct) =>
-        await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ToListAsync(ct);
+        await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name).ToListAsync(ct);
+
+    public Task<Category?> GetByIdAsync(Guid id, CancellationToken ct) => db.Categories.FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public Task<bool> ExistsAsync(Guid id, CancellationToken ct) => db.Categories.AnyAsync(c => c.Id == id, ct);
+
+    public Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct) =>
+        db.Categories.AnyAsync(c => c.Slug == slug && (excludeId == null || c.Id != excludeId), ct);
+
+    public Task<bool> HasProductsAsync(Guid id, CancellationToken ct) =>
+        db.Products.AnyAsync(p => p.CategoryId == id && !p.IsDeleted, ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountProductsAsync(CancellationToken ct) =>
+        await db.Products.Where(p => !p.IsDeleted).GroupBy(p => p.CategoryId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+    public void Add(Category category) => db.Categories.Add(category);
+
+    public void Remove(Category category) => db.Categories.Remove(category);
 }
 
 internal sealed class ProductRepository(TaffyDbContext db) : IProductRepository
 {
     public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct) =>
-        db.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id, ct);
+        db.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted, ct);
 
     public async Task<IReadOnlyList<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
-        await db.Products.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+        await db.Products.Where(p => ids.Contains(p.Id) && !p.IsDeleted).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Product>> GetForUpdateAsync(Guid? categoryId, CancellationToken ct) =>
+        await db.Products.Include(p => p.Category)
+            .Where(p => !p.IsDeleted && (categoryId == null || p.CategoryId == categoryId))
+            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(bool onlyAvailable, CancellationToken ct)
     {
-        var query = db.Products.AsNoTracking().Include(p => p.Category).AsQueryable();
+        var query = db.Products.AsNoTracking().Include(p => p.Category).Where(p => !p.IsDeleted);
         if (onlyAvailable)
         {
             query = query.Where(p => p.IsAvailable);

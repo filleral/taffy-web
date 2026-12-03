@@ -24,7 +24,13 @@ public interface IUserRepository
 public interface ICategoryRepository
 {
     Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct);
+    Task<Category?> GetByIdAsync(Guid id, CancellationToken ct);
     Task<bool> ExistsAsync(Guid id, CancellationToken ct);
+    Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct);
+    Task<bool> HasProductsAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyDictionary<Guid, int>> CountProductsAsync(CancellationToken ct);
+    void Add(Category category);
+    void Remove(Category category);
 }
 
 public interface IProductRepository
@@ -32,6 +38,9 @@ public interface IProductRepository
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<IReadOnlyList<Product>> GetAllAsync(bool onlyAvailable, CancellationToken ct);
+
+    /// <summary>Platos activos (no eliminados) de una categoría, o de todo el menú si es null. Con seguimiento para editar.</summary>
+    Task<IReadOnlyList<Product>> GetForUpdateAsync(Guid? categoryId, CancellationToken ct);
     Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct);
     void Add(Product product);
 }

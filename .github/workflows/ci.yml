@@ -99,6 +99,21 @@ jobs:
           curl -sf -X PATCH $API/api/admin/orders/$OID/status -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"Preparing"}' | jq -e '.status == "Preparing"'
           curl -sf $API/api/admin/dashboard -H "Authorization: Bearer $TOKEN" | jq '{salesToday, ordersToday}'
 
+          # CRUD del menú: categoría nueva, plato con inventario, venta que lo agota, ajuste de precios y borrado
+          H="Authorization: Bearer $TOKEN"
+          CAT=$(curl -sf -X POST $API/api/admin/categories -H "$H" -H 'Content-Type: application/json' -d '{"name":"Desayunos","icon":"combo","sortOrder":20}' | jq -r '.id')
+          NEWP=$(curl -sf -X POST $API/api/admin/products -H "$H" -H 'Content-Type: application/json' -d "{\"categoryId\":\"$CAT\",\"name\":\"Desayuno sorpresa\",\"description\":null,\"price\":35000,\"imageUrl\":null,\"isFeatured\":false,\"badge\":null,\"sortOrder\":1,\"stock\":2}" | jq -r '.id')
+          curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":2}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null}}" > /dev/null
+          curl -sf $API/api/admin/products -H "$H" | jq -e --arg id "$NEWP" '.[] | select(.id == $id) | .stock == 0 and .isAvailable == false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":1}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null}}")" != "201"
+          curl -sf -X PATCH $API/api/admin/products/$NEWP/quick -H "$H" -H 'Content-Type: application/json' -d '{"price":36000,"setStock":true,"stock":10}' | jq -e '.price == 36000 and .stock == 10'
+          curl -sf -X POST $API/api/admin/products/adjust-prices -H "$H" -H 'Content-Type: application/json' -d "{\"categoryId\":\"$CAT\",\"percent\":10,\"roundTo\":100}" | jq -e '.updated == 1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE $API/api/admin/categories/$CAT -H "$H")" = "409"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE $API/api/admin/products/$NEWP -H "$H")" = "204"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE $API/api/admin/categories/$CAT -H "$H")" = "204"
+          curl -sf $API/api/menu | jq -e '[.categories[].products[].name] | index("Desayuno sorpresa") == null'
+          echo "OK: CRUD del menú e inventario"
+
           # El admin no entra por el login de clientes, y un cliente no ve el panel
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}')" = "403"
           test "$(curl -s -o /dev/null -w '%{http_code}' $API/api/admin/orders)" = "401"

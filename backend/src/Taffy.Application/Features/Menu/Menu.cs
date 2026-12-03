@@ -17,9 +17,10 @@ public sealed record ProductDto(
     bool IsAvailable,
     bool IsFeatured,
     string? Badge,
-    int SortOrder);
+    int SortOrder,
+    int? Stock);
 
-public sealed record CategoryDto(Guid Id, string Name, string Slug, string Icon, int SortOrder);
+public sealed record CategoryDto(Guid Id, string Name, string Slug, string Icon, int SortOrder, int ProductCount = 0);
 
 public sealed record MenuCategoryDto(Guid Id, string Name, string Slug, string Icon, IReadOnlyList<ProductDto> Products);
 
@@ -29,7 +30,7 @@ public static class ProductMapping
 {
     public static ProductDto ToDto(this Product p) => new(
         p.Id, p.CategoryId, p.Category?.Name ?? string.Empty, p.Name, p.Slug, p.Description, p.Price,
-        p.ImageUrl, p.IsAvailable, p.IsFeatured, p.Badge, p.SortOrder);
+        p.ImageUrl, p.IsAvailable, p.IsFeatured, p.Badge, p.SortOrder, p.Stock);
 
     public static CategoryDto ToDto(this Category c) => new(c.Id, c.Name, c.Slug, c.Icon, c.SortOrder);
 }
@@ -67,6 +68,9 @@ internal sealed class GetCategoriesHandler(ICategoryRepository categories)
     public async Task<Result<IReadOnlyList<CategoryDto>>> Handle(GetCategoriesQuery request, CancellationToken cancellationToken)
     {
         var cats = await categories.GetAllAsync(cancellationToken);
-        return cats.OrderBy(c => c.SortOrder).Select(c => c.ToDto()).ToList();
+        var counts = await categories.CountProductsAsync(cancellationToken);
+        return cats.OrderBy(c => c.SortOrder)
+            .Select(c => c.ToDto() with { ProductCount = counts.TryGetValue(c.Id, out var n) ? n : 0 })
+            .ToList();
     }
 }

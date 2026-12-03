@@ -40,11 +40,18 @@ public static class DomainErrors
         public static readonly Error NameRequired = Error.Validation("Product.NameRequired", "El nombre es obligatorio.");
         public static readonly Error SlugInUse = Error.Conflict("Product.SlugInUse", "Ya existe un producto con ese nombre.");
         public static readonly Error Unavailable = Error.Validation("Product.Unavailable", "Uno de los productos no está disponible.");
+        public static readonly Error InvalidStock = Error.Validation("Product.InvalidStock", "La cantidad debe estar entre 0 y 100.000 (o vacía para sin límite).");
+
+        public static Error OutOfStock(string name, int left) => Error.Conflict("Product.OutOfStock",
+            left == 0 ? $"{name} se agotó." : $"Solo quedan {left} de {name}.");
     }
 
     public static class Category
     {
         public static readonly Error NotFound = Error.NotFound("Category.NotFound", "La categoría no existe.");
+        public static readonly Error NameInUse = Error.Conflict("Category.NameInUse", "Ya existe una categoría con ese nombre.");
+        public static readonly Error HasProducts = Error.Conflict("Category.HasProducts", "La categoría tiene platos. Muévelos o elimínalos primero.");
+        public static readonly Error InvalidIcon = Error.Validation("Category.InvalidIcon", "Ícono inválido.");
     }
 
     public static class Order

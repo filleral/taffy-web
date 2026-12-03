@@ -30,6 +30,13 @@ public sealed class Product : AuditableEntity
     public string? Badge { get; private set; }
     public int SortOrder { get; private set; }
 
+    /// <summary>Unidades disponibles. Null = sin límite (no se controla inventario).</summary>
+    public int? Stock { get; private set; }
+
+    /// <summary>Borrado lógico: el plato desaparece del menú pero los pedidos antiguos conservan su historial.</summary>
+    public bool IsDeleted { get; private set; }
+    public DateTimeOffset? DeletedAt { get; private set; }
+
     public static Result<Product> Create(Guid categoryId, string name, string slug, string? description, decimal price)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -71,6 +78,86 @@ public sealed class Product : AuditableEntity
     }
 
     public void SetAvailability(bool isAvailable) => IsAvailable = isAvailable;
+
+    public Result SetStock(int? stock)
+    {
+        if (stock is < 0 or > 100_000)
+        {
+            return DomainErrors.Product.InvalidStock;
+        }
+
+        Stock = stock;
+        if (stock == 0)
+        {
+            IsAvailable = false;
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Descuenta inventario al vender. Al llegar a 0 queda agotado automáticamente.</summary>
+    public Result DecreaseStock(int quantity)
+    {
+        if (Stock is null)
+        {
+            return Result.Success();
+        }
+
+        if (Stock < quantity)
+        {
+            return DomainErrors.Product.OutOfStock(Name, Stock.Value);
+        }
+
+        Stock -= quantity;
+        if (Stock == 0)
+        {
+            IsAvailable = false;
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Devuelve inventario cuando se cancela un pedido.</summary>
+    public void IncreaseStock(int quantity)
+    {
+        if (Stock is null || IsDeleted)
+        {
+            return;
+        }
+
+        var wasEmpty = Stock == 0;
+        Stock += quantity;
+        if (wasEmpty)
+        {
+            IsAvailable = true;
+        }
+    }
+
+    public Result ChangePrice(decimal price)
+    {
+        if (price is <= 0 or > 10_000_000)
+        {
+            return DomainErrors.Product.InvalidPrice;
+        }
+
+        Price = price;
+        return Result.Success();
+    }
+
+    /// <summary>Borrado lógico: libera el nombre para poder crear otro plato igual.</summary>
+    public void Delete(DateTimeOffset now)
+    {
+        if (IsDeleted)
+        {
+            return;
+        }
+
+        IsDeleted = true;
+        DeletedAt = now;
+        IsAvailable = false;
+        IsFeatured = false;
+        Slug = $"{Slug}--eliminado-{Id.ToString("N")[..8]}";
+    }
 
     public void Highlight(string? badge, int sortOrder)
     {

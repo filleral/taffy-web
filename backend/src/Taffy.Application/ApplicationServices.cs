@@ -19,6 +19,7 @@ public static class ApplicationServices
             new(typeof(ISender), typeof(Sender)),
             new(typeof(SessionIssuer), typeof(SessionIssuer)),
             new(typeof(Features.Orders.PaymentReconciler), typeof(Features.Orders.PaymentReconciler)),
+            new(typeof(Features.Orders.StockRestorer), typeof(Features.Orders.StockRestorer)),
         };
 
         var openTypes = new[] { typeof(IRequestHandler<,>), typeof(IValidator<>) };
