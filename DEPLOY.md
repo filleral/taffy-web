@@ -25,7 +25,7 @@ Las tablas, el menú y el admin inicial se crean solos la primera vez que arranc
 2. Ve a **New → Blueprint** y elige `filleral/taffy-web`. Render lee `render.yaml` y crea el servicio `taffy-api`.
 3. Llena los valores que te pide:
    - `ConnectionStrings__Taffy`: la URL de Neon.
-   - `Seed__AdminEmail` / `Seed__AdminPassword`: tu correo de admin y una contraseña de 10 o más caracteres, con letras y números.
+   - `Seed__AdminEmail` / `Seed__AdminPassword`: tu correo de admin y una contraseña de 10 o más caracteres, con letras y números, que no contenga la parte de tu correo antes de la @.
    - `Cors__AllowedOrigins__0`: `https://comidas-taffy.web.app` (pon tu ID de proyecto de Firebase).
    - `Cors__AllowedOrigins__1`: `https://comidas-taffy.firebaseapp.com`.
    - `MercadoPago__PublicApiUrl` y `MercadoPago__FrontendUrl`: las URLs de Render y de Firebase (sirven cuando actives Mercado Pago).

@@ -60,7 +60,7 @@ jobs:
       ConnectionStrings__Taffy: postgresql://postgres:postgres@localhost:5432/taffy
       Jwt__SigningKey: ci-only-signing-key-0123456789-abcdefghijklmnop
       Seed__AdminEmail: admin@taffy.test
-      Seed__AdminPassword: AdminTaffy2026
+      Seed__AdminPassword: Empanada-2026-Faca
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -94,13 +94,13 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/register -H 'Content-Type: application/json' -d '{"fullName":"Hacker","email":"h@x.com","phone":null,"password":"Hacker12345","role":"Admin"}')" = "400"
 
           # Admin: login por su portal, ver pedidos y avanzar el estado (concurrencia xmin)
-          TOKEN=$(curl -sf -X POST $API/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"AdminTaffy2026"}' | jq -r '.accessToken')
+          TOKEN=$(curl -sf -X POST $API/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}' | jq -r '.accessToken')
           OID=$(curl -sf $API/api/admin/orders -H "Authorization: Bearer $TOKEN" | jq -r '.items[0].id')
           curl -sf -X PATCH $API/api/admin/orders/$OID/status -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"status":"Preparing"}' | jq -e '.status == "Preparing"'
           curl -sf $API/api/admin/dashboard -H "Authorization: Bearer $TOKEN" | jq '{salesToday, ordersToday}'
 
           # El admin no entra por el login de clientes, y un cliente no ve el panel
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"AdminTaffy2026"}')" = "403"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}')" = "403"
           test "$(curl -s -o /dev/null -w '%{http_code}' $API/api/admin/orders)" = "401"
           echo "OK: flujo completo en PostgreSQL"
       - if: failure()
