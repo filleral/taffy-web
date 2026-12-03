@@ -10,6 +10,8 @@ internal static class AuthPolicies
 internal static class RateLimitPolicies
 {
     public const string Auth = "auth";
+    public const string AdminAuth = "admin-auth";
+    public const string Tracking = "tracking";
     public const string Orders = "orders";
 }
 

@@ -15,38 +15,50 @@ public sealed record OrderItemDto(Guid ProductId, string ProductName, decimal Un
 public sealed record OrderDto(
     Guid Id,
     int Number,
+    string TrackingCode,
     string Status,
     string DeliveryType,
     string PaymentMethod,
+    string PaymentStatus,
     string? Address,
     string? Notes,
     decimal Subtotal,
     decimal DeliveryFee,
+    decimal PaymentFee,
     decimal Total,
     DateTimeOffset CreatedAt,
     string? CustomerName,
     string? CustomerPhone,
+    bool IsGuest,
     IReadOnlyList<OrderItemDto> Items);
+
+/// <summary>Respuesta al crear: si el pago es en línea, trae la URL de Mercado Pago.</summary>
+public sealed record CreateOrderResult(OrderDto Order, string? CheckoutUrl);
 
 internal static class OrderMapping
 {
-    public static OrderDto ToDto(this Order o) => new(
-        o.Id, o.Number, o.Status.ToString(), o.DeliveryType.ToString(), o.PaymentMethod.ToString(),
-        o.Address, o.Notes, o.Subtotal, o.DeliveryFee, o.Total, o.CreatedAt,
-        o.User?.FullName, o.User?.Phone,
+    public static OrderDto ToDto(this Order o, bool includeContact = true) => new(
+        o.Id, o.Number, o.TrackingCode, o.Status.ToString(), o.DeliveryType.ToString(), o.PaymentMethod.ToString(),
+        o.PaymentStatus.ToString(), o.Address, o.Notes, o.Subtotal, o.DeliveryFee, o.PaymentFee, o.Total, o.CreatedAt,
+        o.User?.FullName ?? o.GuestName,
+        includeContact ? o.User?.Phone ?? o.GuestPhone : null,
+        o.IsGuest,
         o.Items.Select(i => new OrderItemDto(i.ProductId, i.ProductName, i.UnitPrice, i.Quantity, i.LineTotal)).ToList());
 }
 
-// ---------- Crear pedido ----------
+// ---------- Crear pedido (con cuenta o como invitado) ----------
 
 public sealed record CreateOrderItem(Guid ProductId, int Quantity);
+
+public sealed record GuestRequest(string Name, string Phone, string? Email);
 
 public sealed record CreateOrderCommand(
     IReadOnlyList<CreateOrderItem> Items,
     DeliveryType DeliveryType,
     PaymentMethod PaymentMethod,
     string? Address,
-    string? Notes) : ICommand<OrderDto>;
+    string? Notes,
+    GuestRequest? Guest = null) : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderValidator : IValidator<CreateOrderCommand>
 {
@@ -75,6 +87,17 @@ internal sealed class CreateOrderValidator : IValidator<CreateOrderCommand>
 
         foreach (var e in Rules.MaxLength(r.Address, "address", 250)) { yield return e; }
         foreach (var e in Rules.MaxLength(r.Notes, "notes", 500)) { yield return e; }
+
+        if (r.Guest is not null)
+        {
+            foreach (var e in Rules.Required(r.Guest.Name, "guest.name", 120)) { yield return e; }
+            foreach (var e in Rules.Required(r.Guest.Phone, "guest.phone", 20)) { yield return e; }
+            foreach (var e in Rules.Phone(r.Guest.Phone)) { yield return e; }
+            if (!string.IsNullOrWhiteSpace(r.Guest.Email))
+            {
+                foreach (var e in Rules.Email(r.Guest.Email)) { yield return e; }
+            }
+        }
     }
 }
 
@@ -83,13 +106,17 @@ internal sealed class CreateOrderHandler(
     IProductRepository products,
     ICurrentUser currentUser,
     IBusinessSettings settings,
-    IUnitOfWork uow) : IRequestHandler<CreateOrderCommand, OrderDto>
+    IPaymentSettings payments,
+    IPaymentGateway gateway,
+    ITrackingCodeGenerator codes,
+    IUserRepository users,
+    IUnitOfWork uow) : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
-    public async Task<Result<OrderDto>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+    public async Task<Result<CreateOrderResult>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
-        if (currentUser.UserId is not { } userId)
+        if (request.PaymentMethod == PaymentMethod.Online && !payments.OnlineEnabled)
         {
-            return DomainErrors.Auth.InvalidCredentials;
+            return DomainErrors.Payment.Disabled;
         }
 
         var ids = request.Items.Select(i => i.ProductId).Distinct().ToList();
@@ -99,8 +126,12 @@ internal sealed class CreateOrderHandler(
             return DomainErrors.Product.NotFound;
         }
 
+        // Con sesión se ignoran los datos de invitado: el pedido queda en la cuenta (y suma sellos).
+        var userId = currentUser.UserId;
+        var guest = userId is null && request.Guest is { } g ? new GuestContact(g.Name, g.Phone, g.Email) : null;
+
         var number = await orders.NextNumberAsync(cancellationToken);
-        var created = Order.Create(userId, number, request.DeliveryType, request.PaymentMethod,
+        var created = Order.Create(userId, guest, number, codes.NewCode(), request.DeliveryType, request.PaymentMethod,
             request.Address, request.Notes, settings.DeliveryFee);
         if (created.IsFailure)
         {
@@ -117,9 +148,30 @@ internal sealed class CreateOrderHandler(
             }
         }
 
+        if (order.PaymentMethod == PaymentMethod.Online)
+        {
+            order.ApplyPaymentFee(PaymentFeeCalculator.Calculate(order.AmountBeforePaymentFee, payments));
+        }
+
         orders.Add(order);
         await uow.SaveChangesAsync(cancellationToken);
-        return order.ToDto();
+
+        string? checkoutUrl = null;
+        if (order.PaymentMethod == PaymentMethod.Online)
+        {
+            var email = guest?.Email ?? (userId is { } id ? (await users.GetByIdAsync(id, cancellationToken))?.Email : null);
+            try
+            {
+                checkoutUrl = (await gateway.CreateCheckoutAsync(order, email, cancellationToken)).CheckoutUrl;
+            }
+            catch (HttpRequestException)
+            {
+                // El pedido queda creado; el cliente puede reintentar el pago desde el seguimiento.
+                checkoutUrl = null;
+            }
+        }
+
+        return new CreateOrderResult(order.ToDto(), checkoutUrl);
     }
 }
 
@@ -154,7 +206,7 @@ internal sealed class GetOrderByIdHandler(IOrderRepository orders, ICurrentUser 
         var order = await orders.GetByIdAsync(request.Id, cancellationToken);
 
         // Se responde NotFound (no Forbidden) para no revelar que el pedido existe.
-        if (order is null || (!currentUser.IsAdmin && order.UserId != currentUser.UserId))
+        if (order is null || (!currentUser.IsAdmin && (order.UserId is null || order.UserId != currentUser.UserId)))
         {
             return DomainErrors.Order.NotFound;
         }
@@ -173,7 +225,7 @@ internal sealed class CancelMyOrderHandler(IOrderRepository orders, ICurrentUser
     public async Task<Result<OrderDto>> Handle(CancelMyOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await orders.GetByIdAsync(request.Id, cancellationToken);
-        if (order is null || order.UserId != currentUser.UserId)
+        if (order is null || order.UserId is null || order.UserId != currentUser.UserId)
         {
             return DomainErrors.Order.NotFound;
         }

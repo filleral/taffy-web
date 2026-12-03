@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taffy.Application.Abstractions.Persistence;
 using Taffy.Application.Abstractions.Security;
 using Taffy.Application.Abstractions.Services;
+using Taffy.Infrastructure.Payments;
 using Taffy.Infrastructure.Persistence;
 using Taffy.Infrastructure.Persistence.Repositories;
 using Taffy.Infrastructure.Persistence.Seed;
@@ -46,6 +47,17 @@ public static class DependencyInjection
         services.AddSingleton<IBusinessSettings>(sp => sp.GetRequiredService<BusinessSettings>());
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // ---------- Pagos (Mercado Pago) ----------
+        services.AddOptions<MercadoPagoOptions>().Bind(configuration.GetSection(MercadoPagoOptions.Section));
+        services.AddSingleton<IPaymentSettings, MercadoPagoSettings>();
+        services.AddSingleton<ITrackingCodeGenerator, TrackingCodeGenerator>();
+        services.AddSingleton<MercadoPagoSignatureValidator>();
+        services.AddHttpClient<IPaymentGateway, MercadoPagoGateway>(c =>
+        {
+            c.BaseAddress = new Uri("https://api.mercadopago.com/");
+            c.Timeout = TimeSpan.FromSeconds(15);
+        });
 
         services.AddHealthChecks().AddDbContextCheck<TaffyDbContext>("database");
 

@@ -21,42 +21,68 @@ public sealed class Order : AuditableEntity
 
     private Order() { } // EF Core
 
-    private Order(Guid userId, int number, DeliveryType deliveryType, PaymentMethod paymentMethod,
-        string? address, string? notes, decimal deliveryFee)
+    private Order(Guid? userId, GuestContact? guest, int number, string trackingCode, DeliveryType deliveryType,
+        PaymentMethod paymentMethod, string? address, string? notes, decimal deliveryFee)
     {
         UserId = userId;
+        GuestName = guest?.Name.Trim();
+        GuestPhone = guest?.Phone.Trim();
+        GuestEmail = string.IsNullOrWhiteSpace(guest?.Email) ? null : guest.Email.Trim().ToLowerInvariant();
         Number = number;
+        TrackingCode = trackingCode;
         DeliveryType = deliveryType;
         PaymentMethod = paymentMethod;
         Address = address?.Trim();
         Notes = notes?.Trim();
         DeliveryFee = deliveryFee;
         Status = OrderStatus.Pending;
+        PaymentStatus = paymentMethod == PaymentMethod.Online ? PaymentStatus.Pending : PaymentStatus.OnDelivery;
     }
 
-    public Guid UserId { get; private set; }
+    /// <summary>Null si el pedido lo hizo un invitado (sin cuenta).</summary>
+    public Guid? UserId { get; private set; }
     public User? User { get; private set; }
+    public string? GuestName { get; private set; }
+    public string? GuestPhone { get; private set; }
+    public string? GuestEmail { get; private set; }
     public int Number { get; private set; }
+
+    /// <summary>Código secreto (128 bits) para consultar el pedido sin cuenta.</summary>
+    public string TrackingCode { get; private set; } = string.Empty;
     public OrderStatus Status { get; private set; }
     public DeliveryType DeliveryType { get; private set; }
     public PaymentMethod PaymentMethod { get; private set; }
+    public PaymentStatus PaymentStatus { get; private set; }
+    public string? PaymentReference { get; private set; }
+    public DateTimeOffset? PaidAt { get; private set; }
     public string? Address { get; private set; }
     public string? Notes { get; private set; }
     public decimal DeliveryFee { get; private set; }
+
+    /// <summary>Comisión de la pasarela trasladada al cliente (solo pago en línea).</summary>
+    public decimal PaymentFee { get; private set; }
     public decimal Subtotal { get; private set; }
     public decimal Total { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items;
 
-    public static Result<Order> Create(Guid userId, int number, DeliveryType deliveryType, PaymentMethod paymentMethod,
-        string? address, string? notes, decimal deliveryFee)
+    public bool IsGuest => UserId is null;
+    public bool AwaitingOnlinePayment => PaymentMethod == PaymentMethod.Online && PaymentStatus != PaymentStatus.Approved;
+
+    public static Result<Order> Create(Guid? userId, GuestContact? guest, int number, string trackingCode,
+        DeliveryType deliveryType, PaymentMethod paymentMethod, string? address, string? notes, decimal deliveryFee)
     {
+        if (userId is null && (guest is null || string.IsNullOrWhiteSpace(guest.Name) || string.IsNullOrWhiteSpace(guest.Phone)))
+        {
+            return DomainErrors.Order.GuestContactRequired;
+        }
+
         if (deliveryType == DeliveryType.Delivery && string.IsNullOrWhiteSpace(address))
         {
             return DomainErrors.Order.AddressRequired;
         }
 
         var fee = deliveryType == DeliveryType.Delivery ? deliveryFee : 0m;
-        return new Order(userId, number, deliveryType, paymentMethod, address, notes, fee);
+        return new Order(userId, userId is null ? guest : null, number, trackingCode, deliveryType, paymentMethod, address, notes, fee);
     }
 
     /// <summary>El precio se toma SIEMPRE del producto en el servidor, nunca del cliente.</summary>
@@ -86,11 +112,69 @@ public sealed class Order : AuditableEntity
         return Result.Success();
     }
 
+    /// <summary>Base sobre la que se calcula la comisión: productos + domicilio.</summary>
+    public decimal AmountBeforePaymentFee => Subtotal + DeliveryFee;
+
+    public void ApplyPaymentFee(decimal fee)
+    {
+        PaymentFee = PaymentMethod == PaymentMethod.Online ? Math.Max(0, fee) : 0;
+        Recalculate();
+    }
+
+    /// <summary>Confirma un pago aprobado por la pasarela. Idempotente.</summary>
+    public Result MarkPaid(string reference, decimal amountPaid, DateTimeOffset now)
+    {
+        if (PaymentMethod != PaymentMethod.Online)
+        {
+            return DomainErrors.Order.NotOnlinePayment;
+        }
+
+        if (PaymentStatus == PaymentStatus.Approved)
+        {
+            return Result.Success();
+        }
+
+        // Defensa contra manipulación: el monto cobrado debe cubrir el total del pedido.
+        if (amountPaid < Total)
+        {
+            return DomainErrors.Order.AmountMismatch;
+        }
+
+        PaymentStatus = PaymentStatus.Approved;
+        PaymentReference = reference;
+        PaidAt = now;
+        return Result.Success();
+    }
+
+    public void MarkPaymentRejected(string reference)
+    {
+        if (PaymentMethod == PaymentMethod.Online && PaymentStatus != PaymentStatus.Approved)
+        {
+            PaymentStatus = PaymentStatus.Rejected;
+            PaymentReference = reference;
+        }
+    }
+
+    public void MarkPaymentRefunded(string reference)
+    {
+        if (PaymentStatus == PaymentStatus.Approved)
+        {
+            PaymentStatus = PaymentStatus.Refunded;
+            PaymentReference = reference;
+        }
+    }
+
     public Result ChangeStatus(OrderStatus next)
     {
         if (!AllowedTransitions[Status].Contains(next))
         {
             return DomainErrors.Order.InvalidTransition;
+        }
+
+        // Un pedido pagado en línea no pasa a cocina hasta que el pago esté aprobado.
+        if (next != OrderStatus.Cancelled && AwaitingOnlinePayment)
+        {
+            return DomainErrors.Order.PaymentPending;
         }
 
         Status = next;
@@ -99,7 +183,7 @@ public sealed class Order : AuditableEntity
 
     public Result CancelByCustomer()
     {
-        if (Status != OrderStatus.Pending)
+        if (Status != OrderStatus.Pending || PaymentStatus == PaymentStatus.Approved)
         {
             return DomainErrors.Order.CannotCancel;
         }
@@ -111,9 +195,12 @@ public sealed class Order : AuditableEntity
     private void Recalculate()
     {
         Subtotal = _items.Sum(i => i.LineTotal);
-        Total = Subtotal + DeliveryFee;
+        Total = Subtotal + DeliveryFee + PaymentFee;
     }
 }
+
+/// <summary>Datos de contacto de un cliente que compra sin cuenta.</summary>
+public sealed record GuestContact(string Name, string Phone, string? Email);
 
 public sealed class OrderItem : Entity
 {

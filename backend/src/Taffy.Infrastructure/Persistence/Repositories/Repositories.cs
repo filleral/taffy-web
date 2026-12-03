@@ -82,6 +82,9 @@ internal sealed class OrderRepository(TaffyDbContext db) : IOrderRepository
     public Task<Order?> GetByIdAsync(Guid id, CancellationToken ct) =>
         db.Orders.Include(o => o.Items).Include(o => o.User).FirstOrDefaultAsync(o => o.Id == id, ct);
 
+    public Task<Order?> GetByTrackingCodeAsync(string trackingCode, CancellationToken ct) =>
+        db.Orders.Include(o => o.Items).Include(o => o.User).FirstOrDefaultAsync(o => o.TrackingCode == trackingCode, ct);
+
     public async Task<IReadOnlyList<Order>> GetByUserAsync(Guid userId, CancellationToken ct) =>
         await db.Orders.AsNoTracking().Include(o => o.Items)
             .Where(o => o.UserId == userId)

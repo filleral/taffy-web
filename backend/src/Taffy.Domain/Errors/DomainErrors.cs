@@ -15,8 +15,16 @@ public static class DomainErrors
             Error.Conflict("Auth.EmailInUse", "Ya existe una cuenta con ese correo.");
         public static readonly Error InvalidRefreshToken =
             Error.Unauthorized("Auth.InvalidRefreshToken", "La sesión expiró. Inicia sesión de nuevo.");
+        public static readonly Error UseAdminPortal =
+            Error.Forbidden("Auth.UseAdminPortal", "Esta es una cuenta de administrador. Ingresa por el acceso de administración.");
         public static readonly Error UserInactive =
             Error.Forbidden("Auth.UserInactive", "La cuenta está desactivada.");
+    }
+
+    public static class Payment
+    {
+        public static readonly Error Disabled = Error.Validation("Payment.Disabled", "El pago en línea no está disponible en este momento.");
+        public static readonly Error GatewayError = new("Payment.Gateway", "No pudimos conectar con Mercado Pago. Intenta de nuevo o paga al recibir.", ErrorType.Failure);
     }
 
     public static class Product
@@ -41,5 +49,10 @@ public static class DomainErrors
         public static readonly Error AddressRequired = Error.Validation("Order.AddressRequired", "La dirección es obligatoria para domicilio.");
         public static readonly Error InvalidTransition = Error.Conflict("Order.InvalidTransition", "No se puede cambiar el pedido a ese estado.");
         public static readonly Error CannotCancel = Error.Conflict("Order.CannotCancel", "Este pedido ya no se puede cancelar.");
+        public static readonly Error GuestContactRequired = Error.Validation("Order.GuestContactRequired", "Escribe tu nombre y celular para hacer el pedido.");
+        public static readonly Error PaymentPending = Error.Conflict("Order.PaymentPending", "El pago en línea aún no está aprobado.");
+        public static readonly Error NotOnlinePayment = Error.Conflict("Order.NotOnlinePayment", "Este pedido no es de pago en línea.");
+        public static readonly Error AmountMismatch = Error.Conflict("Order.AmountMismatch", "El monto pagado no coincide con el total del pedido.");
+        public static readonly Error AlreadyPaid = Error.Conflict("Order.AlreadyPaid", "Este pedido ya está pagado.");
     }
 }

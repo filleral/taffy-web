@@ -14,11 +14,32 @@ internal static class OrderEndpoints
 {
     public static void MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
-        var orders = app.MapGroup("/api/orders").WithTags("Pedidos").RequireAuthorization();
+        // ---------- Público: comprar con o sin cuenta, cotizar y seguir el pedido ----------
+        var shop = app.MapGroup("/api/orders").WithTags("Compra");
 
-        orders.MapPost("/", async (CreateOrderCommand body, ISender sender, CancellationToken ct) =>
-            (await sender.Send(body, ct)).ToHttp(o => Results.Created($"/api/orders/{o.Id}", o)))
+        shop.MapPost("/", async (CreateOrderCommand body, ISender sender, CancellationToken ct) =>
+            (await sender.Send(body, ct)).ToHttp(r => Results.Created($"/api/orders/track/{r.Order.TrackingCode}", r)))
+            .AllowAnonymous()
             .RequireRateLimiting(RateLimitPolicies.Orders);
+
+        shop.MapPost("/quote", async (QuoteRequest body, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new QuoteOrderQuery(body), ct)).ToHttp())
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Tracking);
+
+        var track = shop.MapGroup("/track/{code}").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Tracking);
+
+        track.MapGet("/", async (string code, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new TrackOrderQuery(code), ct)).ToHttp());
+
+        track.MapPost("/pay", async (string code, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new StartPaymentCommand(code), ct)).ToHttp());
+
+        track.MapPost("/sync", async (string code, ISender sender, CancellationToken ct) =>
+            (await sender.Send(new SyncPaymentCommand(code), ct)).ToHttp());
+
+        // ---------- Cliente con sesión ----------
+        var orders = app.MapGroup("/api/orders").WithTags("Pedidos").RequireAuthorization();
 
         orders.MapGet("/mine", async (ISender sender, CancellationToken ct) =>
             (await sender.Send(new GetMyOrdersQuery(), ct)).ToHttp());

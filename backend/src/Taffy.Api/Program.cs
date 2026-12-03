@@ -97,6 +97,13 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimitPolicies.Auth, ctx => RateLimitPartition.GetSlidingWindowLimiter(Key(ctx), _ =>
         new SlidingWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6 }));
 
+    // Acceso de administración: aún más estricto.
+    o.AddPolicy(RateLimitPolicies.AdminAuth, ctx => RateLimitPartition.GetSlidingWindowLimiter(Key(ctx), _ =>
+        new SlidingWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
+
+    o.AddPolicy(RateLimitPolicies.Tracking, ctx => RateLimitPartition.GetFixedWindowLimiter(Key(ctx), _ =>
+        new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+
     o.AddPolicy(RateLimitPolicies.Orders, ctx => RateLimitPartition.GetFixedWindowLimiter(Key(ctx), _ =>
         new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) }));
 });
@@ -161,6 +168,7 @@ app.MapHealthChecks("/health").DisableRateLimiting();
 app.MapAuthEndpoints();
 app.MapCatalogEndpoints();
 app.MapOrderEndpoints();
+app.MapPaymentEndpoints();
 
 // ---------- Base de datos (migraciones + menú + admin inicial) ----------
 if (config.GetValue("Database:InitializeOnStartup", true))

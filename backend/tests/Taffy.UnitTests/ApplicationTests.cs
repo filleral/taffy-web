@@ -35,6 +35,38 @@ public class RulesTests
     public void Rechaza_correos_invalidos(string email) => Assert.NotEmpty(Rules.Email(email));
 }
 
+public class PaymentFeeTests
+{
+    private sealed class Settings(bool pass = true) : Taffy.Application.Abstractions.Services.IPaymentSettings
+    {
+        public bool OnlineEnabled => true;
+        public decimal FeePercent => 3.29m;
+        public decimal FeeFixed => 800m;
+        public decimal FeeVatPercent => 19m;
+        public bool PassFeeToCustomer => pass;
+    }
+
+    [Theory]
+    [InlineData(24000)]
+    [InlineData(5000)]
+    [InlineData(150000)]
+    public void La_comision_cubre_lo_que_cobra_Mercado_Pago(decimal amount)
+    {
+        var fee = Taffy.Application.Features.Orders.PaymentFeeCalculator.Calculate(amount, new Settings());
+        var total = amount + fee;
+        var mercadoPagoCharges = ((total * 0.0329m) + 800m) * 1.19m;
+
+        // Al negocio le llega al menos el valor del pedido, y el redondeo no pasa de $100.
+        Assert.True(total - mercadoPagoCharges >= amount);
+        Assert.True(total - mercadoPagoCharges - amount < 100m);
+        Assert.Equal(0, fee % 100);
+    }
+
+    [Fact]
+    public void Si_el_negocio_asume_la_comision_el_cliente_no_paga_extra() =>
+        Assert.Equal(0, Taffy.Application.Features.Orders.PaymentFeeCalculator.Calculate(24000, new Settings(pass: false)));
+}
+
 public class SenderTests
 {
     private sealed class FakeProvider(object? validators, object? handler) : IServiceProvider

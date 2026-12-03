@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Taffy.Api.Infrastructure;
 using Taffy.Application.Abstractions.Messaging;
 using Taffy.Application.Features.Auth;
+using Taffy.Domain.Enums;
 
 namespace Taffy.Api.Endpoints;
 
@@ -37,11 +38,18 @@ internal static class AuthEndpoints
             return result.ToHttp(r => Session(http, cookie.Value, r, created: true));
         });
 
+        // Dos accesos separados: clientes y administración.
         group.MapPost("/login", async (LoginRequest body, ISender sender, HttpContext http, IOptions<AuthCookieOptions> cookie, CancellationToken ct) =>
         {
-            var result = await sender.Send(new LoginCommand(body.Email, body.Password), ct);
+            var result = await sender.Send(new LoginCommand(body.Email, body.Password, LoginPortal.Customer), ct);
             return result.ToHttp(r => Session(http, cookie.Value, r));
         });
+
+        app.MapPost("/api/auth/admin/login", async (LoginRequest body, ISender sender, HttpContext http, IOptions<AuthCookieOptions> cookie, CancellationToken ct) =>
+        {
+            var result = await sender.Send(new LoginCommand(body.Email, body.Password, LoginPortal.Admin), ct);
+            return result.ToHttp(r => Session(http, cookie.Value, r));
+        }).WithTags("Auth").RequireRateLimiting(RateLimitPolicies.AdminAuth);
 
         group.MapPost("/refresh", async (ISender sender, HttpContext http, IOptions<AuthCookieOptions> cookie, CancellationToken ct) =>
         {

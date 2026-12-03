@@ -41,7 +41,7 @@ internal sealed class DashboardReadService(TaffyDbContext db, BusinessSettings s
             .ToListAsync(ct);
 
         var pending = await db.Orders.CountAsync(o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.Preparing, ct);
-        var customers = await db.Orders.Where(o => o.CreatedAt >= from30).Select(o => o.UserId).Distinct().CountAsync(ct);
+        var customers = await db.Orders.Where(o => o.CreatedAt >= from30 && o.UserId != null).Select(o => o.UserId).Distinct().CountAsync(ct);
 
         return new DashboardDto(
             today.Total,

@@ -92,9 +92,19 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.DeliveryType).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.PaymentStatus).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.PaymentReference).HasMaxLength(64);
+        b.Property(x => x.TrackingCode).HasMaxLength(32).IsRequired();
+        b.HasIndex(x => x.TrackingCode).IsUnique();
+        b.Property(x => x.GuestName).HasMaxLength(120);
+        b.Property(x => x.GuestPhone).HasMaxLength(20);
+        b.Property(x => x.GuestEmail).HasMaxLength(254);
+        b.Ignore(x => x.IsGuest);
+        b.Ignore(x => x.AwaitingOnlinePayment);
+        b.Ignore(x => x.AmountBeforePaymentFee);
         b.Property(x => x.Address).HasMaxLength(250);
         b.Property(x => x.Notes).HasMaxLength(500);
-        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

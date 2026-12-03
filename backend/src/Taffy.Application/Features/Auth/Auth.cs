@@ -79,7 +79,8 @@ internal sealed class RegisterHandler(
 
 // ---------- Login ----------
 
-public sealed record LoginCommand(string Email, string Password) : ICommand<AuthResult>;
+/// <summary>Login por portal: los clientes y los administradores tienen accesos separados.</summary>
+public sealed record LoginCommand(string Email, string Password, LoginPortal Portal = LoginPortal.Customer) : ICommand<AuthResult>;
 
 internal sealed class LoginValidator : IValidator<LoginCommand>
 {
@@ -130,6 +131,19 @@ internal sealed class LoginHandler(
         if (!user.IsActive)
         {
             return DomainErrors.Auth.UserInactive;
+        }
+
+        // Portal de administración: solo admins. A un cliente se le responde igual que a una
+        // credencial incorrecta para no revelar que la cuenta existe.
+        if (request.Portal == LoginPortal.Admin && user.Role != UserRole.Admin)
+        {
+            return DomainErrors.Auth.InvalidCredentials;
+        }
+
+        // Portal de clientes: un admin debe usar su propio acceso (que tiene límites más estrictos).
+        if (request.Portal == LoginPortal.Customer && user.Role == UserRole.Admin)
+        {
+            return DomainErrors.Auth.UseAdminPortal;
         }
 
         user.RegisterSuccessfulLogin(now);
