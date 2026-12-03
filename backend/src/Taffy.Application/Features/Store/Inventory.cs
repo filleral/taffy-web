@@ -378,3 +378,58 @@ internal sealed class ApplyRecommendedPriceHandler(IProductRepository products, 
         return dto.RecommendedPrice;
     }
 }
+
+/// <summary>Merma de un plato ya preparado (se cayó, se quemó): descuenta los insumos de su receta.</summary>
+public sealed record WasteProductCommand(Guid ProductId, int Quantity, string? Note) : ICommand<decimal>;
+
+internal sealed class WasteProductValidator : IValidator<WasteProductCommand>
+{
+    public IEnumerable<Error> Validate(WasteProductCommand r)
+    {
+        if (r.Quantity is < 1 or > 500)
+        {
+            yield return Error.Validation("quantity", "La cantidad debe estar entre 1 y 500.");
+        }
+
+        foreach (var e in StoreRules.Text(r.Note, "note", 150)) { yield return e; }
+    }
+}
+
+internal sealed class WasteProductHandler(IProductRepository products, ISupplyRepository supplies, IClock clock, IUnitOfWork uow)
+    : IRequestHandler<WasteProductCommand, decimal>
+{
+    public async Task<Result<decimal>> Handle(WasteProductCommand request, CancellationToken cancellationToken)
+    {
+        var product = await products.GetByIdAsync(request.ProductId, cancellationToken);
+        if (product is null)
+        {
+            return DomainErrors.Product.NotFound;
+        }
+
+        var recipe = await supplies.GetRecipesAsync([product.Id], cancellationToken);
+        if (recipe.Count == 0)
+        {
+            return Error.Validation("recipe", "Ese plato no tiene receta: registra la merma por insumo en Insumos.");
+        }
+
+        var byId = (await supplies.GetByIdsAsync(recipe.Select(r => r.SupplyId).ToList(), cancellationToken)).ToDictionary(s => s.Id);
+        var now = clock.UtcNow;
+        var note = $"{request.Quantity} × {product.Name}" + (string.IsNullOrWhiteSpace(request.Note) ? "" : $": {request.Note.Trim()}");
+        decimal value = 0;
+        foreach (var item in recipe)
+        {
+            if (!byId.TryGetValue(item.SupplyId, out var supply))
+            {
+                continue;
+            }
+
+            var qty = item.Quantity * request.Quantity;
+            supply.Consume(qty);
+            supplies.AddMovement(new StockMovement(supply.Id, StockMovementKind.Merma, qty, now, note));
+            value += qty * supply.UnitCost;
+        }
+
+        await uow.SaveChangesAsync(cancellationToken);
+        return Math.Round(value, 0);
+    }
+}

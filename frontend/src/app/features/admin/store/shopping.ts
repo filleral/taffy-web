@@ -42,7 +42,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
           @for (i of d.items; track i.id) {
             <li [class.done]="i.bought">
               <input type="checkbox" [checked]="i.bought" (change)="toggle(i, $any($event.target).checked)" [attr.aria-label]="'Comprado ' + i.name">
-              <div class="txt">
+              <div class="txt" (click)="edit(i)" title="Tocar para editar" style="cursor:pointer">
                 <b>{{ i.name }}</b> @if (i.quantity) { <span class="chip">{{ i.quantity }}</span> }
                 <div class="hint">{{ i.purpose }} @if (i.note) { · {{ i.note }} }</div>
               </div>
@@ -60,7 +60,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
           <input class="cell" name="qty" [(ngModel)]="qty" placeholder="Cantidad (ej. 2 paquetes)" maxlength="40" aria-label="Cantidad">
           <input class="cell" name="purpose" [(ngModel)]="purpose" placeholder="Para qué" maxlength="120" aria-label="Para qué">
           <input class="cell" type="number" min="0" step="100" name="price" [(ngModel)]="price" placeholder="Precio estimado" aria-label="Precio estimado">
-          <button class="btn btn-brand btn-sm" type="submit">Agregar</button>
+          <button class="btn btn-brand btn-sm" type="submit">{{ editingId ? 'Guardar' : 'Agregar' }}</button>
         </form>
       </section>
     }
@@ -88,6 +88,8 @@ export default class ShoppingPage {
   protected qty = '';
   protected purpose = '';
   protected price: number | null = null;
+  protected editingId: string | null = null;
+  protected editingNote: string | null = null;
 
   constructor() {
     this.load();
@@ -99,10 +101,19 @@ export default class ShoppingPage {
 
   protected add(): void {
     if (!this.name.trim()) return;
-    this.api.upsertShopping({ id: null, name: this.name.trim(), purpose: this.purpose.trim() || null, quantity: this.qty.trim() || null, estimatedPrice: Number(this.price) || 0, note: null }).subscribe({
-      next: () => { this.name = this.qty = this.purpose = ''; this.price = null; this.load(); },
+    this.api.upsertShopping({ id: this.editingId, name: this.name.trim(), purpose: this.purpose.trim() || null, quantity: this.qty.trim() || null, estimatedPrice: Number(this.price) || 0, note: this.editingNote }).subscribe({
+      next: () => { this.name = this.qty = this.purpose = ''; this.price = null; this.editingId = null; this.editingNote = null; this.load(); },
       error: (e: unknown) => this.toast.error(problemMessage(e)),
     });
+  }
+
+  protected edit(i: ShoppingItem): void {
+    this.editingId = i.id;
+    this.name = i.name;
+    this.qty = i.quantity ?? '';
+    this.purpose = i.purpose ?? '';
+    this.price = i.estimatedPrice || null;
+    this.editingNote = i.note;
   }
 
   protected addSuggestion(s: ShoppingSuggestion): void {

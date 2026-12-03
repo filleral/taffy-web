@@ -16,7 +16,7 @@ import { parseCajaTaffy } from './excel-import';
       <div>
         <p class="eyebrow">Importar</p>
         <h1>Trae tu <em>Excel</em></h1>
-        <p class="sub">Pasa todo lo que tienes en «Caja TAFFY» (ventas, gastos, insumos, recetas, cierres, saldos, metas y lista de compras) para dejar de usar Excel.</p>
+        <p class="sub">Solo una vez: trae lo que ya tenías en «Caja TAFFY» (ventas, gastos, insumos, recetas, cierres, saldos, metas y lista de compras). De aquí en adelante todo se anota directo en la página.</p>
       </div>
     </header>
 

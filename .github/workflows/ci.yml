@@ -154,6 +154,15 @@ jobs:
           curl -sf -X POST $API/api/admin/store/sales/$SALE/void -H "$H"
           curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 925'
 
+          # Corregir una compra (deshace y rehace el inventario) y merma de un plato (descuenta su receta)
+          BODY1="{\"date\":null,\"supplier\":\"D1\",\"invoice\":null,\"kind\":\"Insumos\",\"paidWith\":\"Nequi\",\"note\":null,\"lines\":[{\"description\":\"Carne\",\"supplyId\":\"$SID\",\"quantity\":1,\"unitPrice\":25000}]}"
+          EXP2=$(curl -sf -X POST $API/api/admin/store/expenses -H "$H" -H "$J" -d "$BODY1" | jq -r '.id')
+          EXP3=$(curl -sf -X PUT $API/api/admin/store/expenses/$EXP2 -H "$H" -H "$J" -d "$(echo "$BODY1" | sed 's/"quantity":1/"quantity":2/')" | jq -r '.id')
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 2925'
+          curl -sf -X DELETE $API/api/admin/store/expenses/$EXP3 -H "$H"
+          curl -sf -X POST $API/api/admin/store/waste -H "$H" -H "$J" -d "{\"productId\":\"$PID\",\"quantity\":2,\"note\":\"se cayeron\"}" | jq -e '.value == 1250'
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 875'
+
           # Cierre de caja, saldos, metas, lista de compras y panel
           TODAY=$(TZ=America/Bogota date +%F)
           curl -sf -X PUT $API/api/admin/store/closing/$TODAY -H "$H" -H "$J" -d '{"openingBase":20000,"countedCash":20000,"note":"CI"}' | jq -e '.saved and .countedCash == 20000 and .expectedCash > 20000'

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { problemMessage } from '../../../core/api/api.service';
 import { DayOfWeekName, FixedCost, StoreApi, StoreSettings } from '../../../core/api/store.api';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -13,7 +14,7 @@ const DAYS: { value: DayOfWeekName; label: string }[] = [
 /** Metas, gastos fijos e inversión (hojas Metas e Inversión). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, FormsModule],
+  imports: [MoneyPipe, FormsModule, RouterLink],
   styleUrls: ['../admin.scss', './store.scss'],
   template: `
     <header class="top">
@@ -77,6 +78,11 @@ const DAYS: { value: DayOfWeekName; label: string }[] = [
           </form>
         </section>
       </div>
+      <section class="box">
+        <h2>¿Vienes del Excel «Caja TAFFY»? <small>solo una vez</small></h2>
+        <p class="hint">Todo se crea desde la página. La importación es solo para traer lo que ya tenías anotado en el Excel; después no hace falta volver a usarlo.</p>
+        <a class="btn btn-ghost btn-sm" routerLink="/admin/tienda/importar" style="margin-top:.6rem">Importar datos del Excel</a>
+      </section>
     }
   `,
   styles: `.form { display: grid; gap: .9rem; } h3 { font-size: 1rem; margin-top: .4rem; }`,

@@ -96,7 +96,6 @@ export default class AdminLayout {
         { path: '/admin/tienda/costos', label: 'Recetas y costos', icon: '%' },
         { path: '/admin/tienda/cuentas', label: 'Saldos', icon: '⇄' },
         { path: '/admin/tienda/metas', label: 'Metas', icon: '★' },
-        { path: '/admin/tienda/importar', label: 'Importar Excel', icon: '⤓' },
       ],
     },
   ];

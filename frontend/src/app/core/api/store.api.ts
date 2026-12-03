@@ -206,6 +206,9 @@ export class StoreApi {
   createExpense(body: CreateExpense): Observable<Expense> {
     return this.http.post<Expense>(`${this.base}/expenses`, body);
   }
+  updateExpense(id: string, body: CreateExpense): Observable<Expense> {
+    return this.http.put<Expense>(`${this.base}/expenses/${encodeURIComponent(id)}`, body);
+  }
   deleteExpense(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/expenses/${encodeURIComponent(id)}`);
   }
@@ -225,6 +228,9 @@ export class StoreApi {
   }
   adjustSupply(id: string, kind: 'Merma' | 'Conteo', quantity: number, note: string | null): Observable<void> {
     return this.http.post<void>(`${this.base}/supplies/${encodeURIComponent(id)}/adjust`, { kind, quantity, note });
+  }
+  wasteProduct(productId: string, quantity: number, note: string | null): Observable<{ value: number }> {
+    return this.http.post<{ value: number }>(`${this.base}/waste`, { productId, quantity, note });
   }
   movements(days = 30): Observable<StockMovement[]> {
     return this.http.get<StockMovement[]>(`${this.base}/movements`, { params: { days } });

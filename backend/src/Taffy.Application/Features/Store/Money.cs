@@ -130,6 +130,59 @@ internal sealed class GetExpensesHandler(IStoreRepository store, IClock clock, I
     }
 }
 
+/// <summary>Corrige una compra: deshace lo que sumó al inventario y la registra de nuevo con los datos correctos.</summary>
+public sealed record UpdateExpenseCommand(Guid Id, CreateExpenseRequest Data) : ICommand<ExpenseDto>;
+
+internal sealed class UpdateExpenseValidator : IValidator<UpdateExpenseCommand>
+{
+    public IEnumerable<Error> Validate(UpdateExpenseCommand r) => new CreateExpenseValidator().Validate(new CreateExpenseCommand(r.Data));
+}
+
+internal sealed class UpdateExpenseHandler(IStoreRepository store, ISupplyRepository supplies, IClock clock, IBusinessSettings business, IUnitOfWork uow)
+    : IRequestHandler<UpdateExpenseCommand, ExpenseDto>
+{
+    public async Task<Result<ExpenseDto>> Handle(UpdateExpenseCommand request, CancellationToken cancellationToken)
+    {
+        var old = await store.GetExpenseAsync(request.Id, cancellationToken);
+        if (old is null)
+        {
+            return StoreErrors.ExpenseNotFound;
+        }
+
+        var d = request.Data;
+        var ids = old.Lines.Where(l => l.SupplyId is not null).Select(l => l.SupplyId!.Value)
+            .Concat(d.Lines.Where(l => l.SupplyId is not null).Select(l => l.SupplyId!.Value)).Distinct().ToList();
+        var byId = (await supplies.GetByIdsAsync(ids, cancellationToken)).ToDictionary(s => s.Id);
+        if (d.Lines.Any(l => l.SupplyId is { } sid && !byId.ContainsKey(sid)))
+        {
+            return StoreErrors.SupplyNotFound;
+        }
+
+        foreach (var line in old.Lines.Where(l => l.SupplyId is not null && byId.ContainsKey(l.SupplyId.Value)))
+        {
+            var supply = byId[line.SupplyId!.Value];
+            supply.Consume(line.Quantity * supply.PackSize);
+        }
+
+        // Si no cambió la fecha, conserva la hora original.
+        var at = d.Date is null || d.Date == StoreTime.LocalDate(old.At, business.TimeZone) ? old.At : StoreTime.At(d.Date, clock.UtcNow, business.TimeZone);
+        var expense = new Expense(at, d.Supplier, d.Invoice, d.Kind, d.PaidWith, d.Note);
+        foreach (var line in d.Lines)
+        {
+            expense.AddLine(line.Description, line.SupplyId, line.Quantity, line.UnitPrice);
+            if (line.SupplyId is { } sid)
+            {
+                byId[sid].AddPurchase(line.Quantity, line.UnitPrice);
+            }
+        }
+
+        store.RemoveExpense(old);
+        store.AddExpense(expense);
+        await uow.SaveChangesAsync(cancellationToken);
+        return expense.ToDto();
+    }
+}
+
 /// <summary>Borra una compra mal registrada y devuelve el inventario que había sumado.</summary>
 public sealed record DeleteExpenseCommand(Guid Id) : ICommand<Unit>;
 

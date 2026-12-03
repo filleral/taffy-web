@@ -24,6 +24,18 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     </header>
 
     @if (data(); as d) {
+      @if (d.monthStats.count === 0 && d.investment.profitSinceStart === 0) {
+        <section class="box start">
+          <h2>Empieza aquí <small>todo se anota desde la página</small></h2>
+          <ol>
+            <li><a routerLink="/admin/tienda/insumos">Crea tus insumos</a> (masa, carne, gaseosas…) con su precio y lo que hay.</li>
+            <li><a routerLink="/admin/tienda/costos">Pon la receta de cada plato</a>: así se calcula el costo y baja el inventario solo.</li>
+            <li><a routerLink="/admin/tienda/cuentas">Cuenta tu plata</a> (efectivo y Nu) y define tus <a routerLink="/admin/tienda/metas">metas</a>.</li>
+            <li>Vende en la <a routerLink="/admin/tienda/caja">caja rápida</a> y cierra el día en <a routerLink="/admin/tienda/cierre">cierre de caja</a>.</li>
+          </ol>
+          <p class="hint">¿Ya tenías todo en el Excel? <a routerLink="/admin/tienda/importar">Tráelo una sola vez</a>.</p>
+        </section>
+      }
       @if (d.alerts.length) {
         <section class="alerts" aria-label="Alertas">
           @for (a of d.alerts; track a.title) {
@@ -191,6 +203,9 @@ import { MoneyPipe } from '../../../shared/money.pipe';
   styles: `
     .lbl { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 .6rem; }
     a.s { text-decoration: underline; }
+    .start { margin-bottom: 1.4rem; background: var(--sun-soft); }
+    .start ol { margin: 0 0 .6rem; padding-left: 1.2rem; display: grid; gap: .4rem; }
+    .start a { font-weight: 800; text-decoration: underline; }
   `,
 })
 export default class StorePanelPage {

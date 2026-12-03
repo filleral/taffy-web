@@ -99,11 +99,15 @@ tr.void td { text-decoration: line-through; opacity: .5; }
 .drawer {
   position: fixed; z-index: 61; top: 0; right: 0; height: 100dvh; width: min(560px, 100%); background: var(--cream);
   border-left: 2px solid var(--cocoa); overflow-y: auto; animation: slide .3s var(--ease);
-  form, .pad { padding: 1.6rem; display: grid; gap: 1rem; }
+  form, .pad { padding: 1.6rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   h2 { font-size: 1.8rem; }
 }
 @keyframes slide { from { transform: translateX(100%); } }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-items: end; }
+.row2 > *, .row3 > * { min-width: 0; }
+.drawer, .box, aside { color: var(--cocoa); }
+.drawer { overflow-x: hidden; }
+.drawer input, .drawer select, .drawer textarea { max-width: 100%; }
 .row3 { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .5rem; align-items: end; }
 .acts { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .spacer { flex: 1; }

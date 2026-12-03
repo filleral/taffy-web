@@ -4,13 +4,14 @@ import { problemMessage } from '../../../core/api/api.service';
 import { EXPENSE_KINDS, Expense, ExpenseKind, PAYMENTS, StoreApi, StorePayment, Supply, todayIso } from '../../../core/api/store.api';
 import { ToastService } from '../../../core/ui/toast.service';
 import { MoneyPipe } from '../../../shared/money.pipe';
+import { QuickSupply } from './quick-supply';
 
 interface Line { supplyId: string; description: string; quantity: number; unitPrice: number }
 
 /** Compras con factura y gastos (hoja Compras). Si el producto es un insumo, suma al inventario. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, FormsModule],
+  imports: [MoneyPipe, FormsModule, QuickSupply],
   styleUrls: ['../admin.scss', './store.scss'],
   template: `
     <header class="top">
@@ -47,7 +48,7 @@ interface Line { supplyId: string; description: string; quantity: number; unitPr
               <td>{{ kindLabel(e.kind) }}</td>
               <td>{{ e.paidWithLabel }}</td>
               <td class="r num">{{ e.total | money }}</td>
-              <td class="r"><button class="danger-link" type="button" (click)="remove(e)">Borrar</button></td>
+              <td class="r" style="white-space:nowrap"><button class="danger-link" type="button" (click)="edit(e)">Editar</button> · <button class="danger-link" type="button" (click)="remove(e)">Borrar</button></td>
             </tr>
           } @empty { <tr><td colspan="7" class="empty">No hay compras en estas fechas.</td></tr> }
         </tbody>
@@ -56,9 +57,10 @@ interface Line { supplyId: string; description: string; quantity: number; unitPr
 
     @if (open()) {
       <div class="scrim" (click)="open.set(false)"></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-label="Nueva compra">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="Compra">
         <form (ngSubmit)="save()">
-          <h2>Nueva compra</h2>
+          <h2>{{ editingId ? 'Editar compra' : 'Nueva compra' }}</h2>
+          @if (editingId) { <p class="hint">Al guardar se corrige también lo que esta compra había sumado al inventario.</p> }
           <div class="row2">
             <div class="field"><label for="e-date">Fecha</label><input id="e-date" type="date" name="date" [max]="today" [(ngModel)]="date"></div>
             <div class="field"><label for="e-sup">Proveedor</label><input id="e-sup" name="supplier" [(ngModel)]="supplier" maxlength="120" placeholder="D1, Mercacentro…"></div>
@@ -80,6 +82,7 @@ interface Line { supplyId: string; description: string; quantity: number; unitPr
                 <label [for]="'l-s' + i">Insumo o descripción</label>
                 <select [id]="'l-s' + i" [name]="'s' + i" [ngModel]="l.supplyId" (ngModelChange)="pickSupply(i, $event)">
                   <option value="">— Otro (escribir) —</option>
+                  <option value="__new">+ Crear insumo nuevo…</option>
                   @for (s of supplies(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
                 </select>
                 @if (!l.supplyId) { <input class="cell" [name]="'d' + i" [ngModel]="l.description" (ngModelChange)="patch(i, { description: $event })" placeholder="Ej. Gas, servilletas…" maxlength="120"> }
@@ -88,6 +91,9 @@ interface Line { supplyId: string; description: string; quantity: number; unitPr
               <div class="field"><label [for]="'l-p' + i">Valor unit.</label><input [id]="'l-p' + i" type="number" min="0" step="50" [name]="'p' + i" [ngModel]="l.unitPrice" (ngModelChange)="patch(i, { unitPrice: +$event })"></div>
               <button class="x" type="button" (click)="removeLine(i)" aria-label="Quitar">✕</button>
             </div>
+            @if (creatingAt() === i) {
+              <app-quick-supply (created)="supplyCreated(i, $event)" (cancel)="creatingAt.set(null)" />
+            }
           }
           <button class="btn btn-ghost btn-sm" type="button" (click)="addLine()">+ Otro producto</button>
           <div class="field"><label for="e-note">Nota</label><input id="e-note" name="note" [(ngModel)]="note" maxlength="200"></div>
@@ -116,6 +122,8 @@ export default class ExpensesPage {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly lines = signal<Line[]>([]);
+  protected readonly creatingAt = signal<number | null>(null);
+  protected editingId: string | null = null;
   protected date = this.today;
   protected supplier = '';
   protected invoice = '';
@@ -142,7 +150,22 @@ export default class ExpensesPage {
     this.api.expenses(this.from(), this.to()).subscribe({ next: (e) => this.items.set(e), error: (e: unknown) => this.toast.error(problemMessage(e)) });
   }
 
+  protected edit(e: Expense): void {
+    this.editingId = e.id;
+    this.date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(e.at));
+    this.supplier = e.supplier ?? '';
+    this.invoice = e.invoice ?? '';
+    this.note = e.note ?? '';
+    this.kind = e.kind;
+    this.paidWith = e.paidWith;
+    this.lines.set(e.lines.map((l) => ({ supplyId: l.supplyId ?? '', description: l.description, quantity: l.quantity, unitPrice: l.unitPrice })));
+    this.creatingAt.set(null);
+    this.open.set(true);
+  }
+
   protected openNew(): void {
+    this.editingId = null;
+    this.creatingAt.set(null);
     this.date = this.today;
     this.supplier = this.invoice = this.note = '';
     this.kind = 'Insumos';
@@ -163,7 +186,20 @@ export default class ExpensesPage {
     this.lines.update((ls) => ls.map((l, j) => (j === i ? { ...l, ...change } : l)));
   }
 
+  protected supplyCreated(i: number, id: string): void {
+    this.creatingAt.set(null);
+    this.api.supplies().subscribe((list) => {
+      this.supplies.set([...list].sort((a, b) => a.name.localeCompare(b.name)));
+      this.pickSupply(i, id);
+    });
+  }
+
   protected pickSupply(i: number, supplyId: string): void {
+    if (supplyId === '__new') {
+      this.patch(i, { supplyId: '' });
+      this.creatingAt.set(i);
+      return;
+    }
     const s = this.supplies().find((x) => x.id === supplyId);
     this.patch(i, s ? { supplyId, description: s.name, unitPrice: s.packPrice } : { supplyId: '', description: '' });
   }
@@ -175,15 +211,16 @@ export default class ExpensesPage {
       return;
     }
     this.busy.set(true);
-    this.api.createExpense({
-      date: this.date === this.today ? null : this.date,
+    const body = {
+      date: this.date === this.today && !this.editingId ? null : this.date,
       supplier: this.supplier.trim() || null,
       invoice: this.invoice.trim() || null,
       kind: this.kind,
       paidWith: this.paidWith,
       note: this.note.trim() || null,
       lines: lines.map((l) => ({ description: l.description.trim() || 'Compra', supplyId: l.supplyId || null, quantity: l.quantity, unitPrice: l.unitPrice || 0 })),
-    }).subscribe({
+    };
+    (this.editingId ? this.api.updateExpense(this.editingId, body) : this.api.createExpense(body)).subscribe({
       next: () => {
         this.toast.ok('Compra guardada. El inventario quedó actualizado.');
         this.busy.set(false);

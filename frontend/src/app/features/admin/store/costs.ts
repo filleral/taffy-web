@@ -6,13 +6,14 @@ import { MenuStore } from '../../../core/api/menu.store';
 import { ProductCost, StoreApi, Supply } from '../../../core/api/store.api';
 import { ToastService } from '../../../core/ui/toast.service';
 import { MoneyPipe } from '../../../shared/money.pipe';
+import { QuickSupply } from './quick-supply';
 
 interface Ingredient { supplyId: string; quantity: number }
 
 /** Recetas, costos y precios recomendados (hojas Recetas y Productos). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, FormsModule, DecimalPipe],
+  imports: [MoneyPipe, FormsModule, DecimalPipe, QuickSupply],
   styleUrls: ['../admin.scss', './store.scss'],
   template: `
     <header class="top">
@@ -72,8 +73,9 @@ interface Ingredient { supplyId: string; quantity: number }
             <div class="row3">
               <div class="field">
                 <label [for]="'r-s' + i">Insumo</label>
-                <select [id]="'r-s' + i" [name]="'s' + i" [ngModel]="ing.supplyId" (ngModelChange)="patch(i, { supplyId: $event })">
+                <select [id]="'r-s' + i" [name]="'s' + i" [ngModel]="ing.supplyId" (ngModelChange)="pick(i, $event)">
                   <option value="" disabled>Elige…</option>
+                  <option value="__new">+ Crear insumo nuevo…</option>
                   @for (s of supplies(); track s.id) { <option [value]="s.id">{{ s.name }} ({{ s.unit }})</option> }
                 </select>
               </div>
@@ -82,6 +84,7 @@ interface Ingredient { supplyId: string; quantity: number }
               <div class="field"><label>Costo</label><span class="num">{{ lineCost(ing) | money }}</span></div>
               <button class="x" type="button" (click)="removeIng(i)" aria-label="Quitar">✕</button>
             </div>
+            @if (creatingAt() === i) { <app-quick-supply (created)="created(i, $event)" (cancel)="creatingAt.set(null)" /> }
           }
           <button class="btn btn-ghost btn-sm" type="button" (click)="addIng()">+ Ingrediente</button>
           <dl class="lines">
@@ -111,6 +114,7 @@ export default class CostsPage {
   protected readonly editing = signal<ProductCost | null>(null);
   protected readonly ingredients = signal<Ingredient[]>([]);
   protected readonly busy = signal(false);
+  protected readonly creatingAt = signal<number | null>(null);
 
   protected readonly visible = computed(() => {
     const t = this.term().trim().toLowerCase();
@@ -150,6 +154,23 @@ export default class CostsPage {
 
   protected addIng(): void {
     this.ingredients.update((l) => [...l, { supplyId: '', quantity: 1 }]);
+  }
+
+  protected pick(i: number, supplyId: string): void {
+    if (supplyId === '__new') {
+      this.patch(i, { supplyId: '' });
+      this.creatingAt.set(i);
+    } else {
+      this.patch(i, { supplyId });
+    }
+  }
+
+  protected created(i: number, id: string): void {
+    this.creatingAt.set(null);
+    this.api.supplies().subscribe((list) => {
+      this.supplies.set([...list].sort((a, b) => a.name.localeCompare(b.name)));
+      this.patch(i, { supplyId: id });
+    });
   }
 
   protected removeIng(i: number): void {

@@ -46,6 +46,8 @@ internal static class StoreEndpoints
             (await s.Send(new GetExpensesQuery(from, to), ct)).ToHttp());
         store.MapPost("/expenses", async (CreateExpenseRequest body, ISender s, CancellationToken ct) =>
             (await s.Send(new CreateExpenseCommand(body), ct)).ToHttp(x => Results.Created($"/api/admin/store/expenses/{x.Id}", x)));
+        store.MapPut("/expenses/{id:guid}", async (Guid id, CreateExpenseRequest body, ISender s, CancellationToken ct) =>
+            (await s.Send(new UpdateExpenseCommand(id, body), ct)).ToHttp());
         store.MapDelete("/expenses/{id:guid}", async (Guid id, ISender s, CancellationToken ct) =>
             (await s.Send(new DeleteExpenseCommand(id), ct)).ToHttp(_ => Results.NoContent()));
 
@@ -59,6 +61,8 @@ internal static class StoreEndpoints
             (await s.Send(new DeleteSupplyCommand(id), ct)).ToHttp(_ => Results.NoContent()));
         store.MapPost("/supplies/{id:guid}/adjust", async (Guid id, AdjustSupplyRequest body, ISender s, CancellationToken ct) =>
             (await s.Send(new AdjustSupplyCommand(id, body.Kind, body.Quantity, body.Note), ct)).ToHttp(_ => Results.NoContent()));
+        store.MapPost("/waste", async (WasteProductCommand body, ISender s, CancellationToken ct) =>
+            (await s.Send(body, ct)).ToHttp(value => Results.Ok(new { value })));
         store.MapGet("/movements", async (int? days, ISender s, CancellationToken ct) =>
             (await s.Send(new GetStockMovementsQuery(days ?? 30), ct)).ToHttp());
 

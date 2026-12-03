@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { ApiService, problemMessage } from '../../../core/api/api.service';
 import { Product } from '../../../core/api/models';
-import { DaySales, PAYMENTS, StoreApi, StorePayment, todayIso } from '../../../core/api/store.api';
+import { DaySales, EXPENSE_KINDS, ExpenseKind, PAYMENTS, Sale, StoreApi, StorePayment, todayIso } from '../../../core/api/store.api';
+import { ReceiptDialog } from './receipt';
 import { ToastService } from '../../../core/ui/toast.service';
 import { MoneyPipe } from '../../../shared/money.pipe';
 
@@ -11,7 +12,7 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
 /** Caja rápida del local (hoja Registro): tocar productos, elegir cómo pagó y cobrar. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, FormsModule],
+  imports: [MoneyPipe, FormsModule, ReceiptDialog],
   styleUrls: ['../admin.scss', './store.scss'],
   template: `
     <header class="top">
@@ -19,6 +20,10 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
         <p class="eyebrow">Registro de caja</p>
         <h1>Caja <em>rápida</em></h1>
         <p class="sub">Toca los productos, elige cómo te pagaron y cobra. Los pedidos de la web entregados entran solos.</p>
+      </div>
+      <div class="acts">
+        <button class="btn btn-ghost" type="button" (click)="openExpense()">− Gasto rápido</button>
+        <button class="btn btn-ghost" type="button" (click)="openWaste()">Merma de plato</button>
       </div>
     </header>
 
@@ -46,7 +51,11 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
         <button type="button" class="jump" (click)="toTicket()">Ver venta · {{ total() | money }} →</button>
       }
       <aside class="ticket box" id="ticket">
-        <h2>Venta <small>{{ lines().length }} producto(s)</small></h2>
+        <h2>{{ correcting() ? 'Corregir venta' : 'Venta' }} <small>{{ lines().length }} producto(s)</small></h2>
+        @if (correcting(); as c) {
+          <p class="fix">Al guardar se anula la venta de las {{ time(c.at) }} y queda esta en su lugar.
+            <button class="danger-link" type="button" (click)="cancelFix()">Cancelar corrección</button></p>
+        }
         @for (l of lines(); track l.key) {
           <div class="tl">
             <div class="tn"><b>{{ l.name }}</b>
@@ -80,7 +89,8 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
         </div>
         <div class="field">
           <label for="pos-customer">{{ payment() === 'Fiado' ? 'Cliente (obligatorio para fiar)' : 'Cliente / nota (opcional)' }}</label>
-          <input id="pos-customer" [ngModel]="customer()" (ngModelChange)="customer.set($event)" maxlength="80" [class.err]="payment() === 'Fiado' && !customer().trim()">
+          <input id="pos-customer" list="pos-customers" [ngModel]="customer()" (ngModelChange)="customer.set($event)" maxlength="80" [class.err]="payment() === 'Fiado' && !customer().trim()">
+          <datalist id="pos-customers">@for (c of customers(); track c) { <option [value]="c"></option> }</datalist>
         </div>
         <div class="field">
           <label for="pos-date">Fecha</label>
@@ -93,7 +103,7 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
           <button class="btn btn-ghost" type="button" (click)="clear()" [disabled]="!lines().length">Limpiar</button>
           <span class="spacer"></span>
           <button class="btn btn-brand" type="button" (click)="charge()" [disabled]="!lines().length || busy() || (payment() === 'Fiado' && !customer().trim())">
-            {{ busy() ? 'Guardando…' : 'Cobrar ' + (total() | money) }}
+            {{ busy() ? 'Guardando…' : (correcting() ? 'Guardar corrección ' : 'Cobrar ') + (total() | money) }}
           </button>
         </div>
       </aside>
@@ -128,7 +138,13 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
                   <td>{{ s.customer }}</td>
                   <td class="r num">{{ s.total | money }}</td>
                   <td class="r num">{{ s.profit | money }}</td>
-                  <td class="r">@if (!s.isVoided) { <button class="danger-link" type="button" (click)="voidSale(s.id)">Anular</button> } @else { <span class="hint">Anulada</span> }</td>
+                  <td class="r row-acts">
+                    @if (!s.isVoided) {
+                      <button class="danger-link" type="button" (click)="receipt.set(s)">Recibo</button>
+                      @if (s.channel === 'Local') { <button class="danger-link" type="button" (click)="fix(s)">Corregir</button> }
+                      <button class="danger-link" type="button" (click)="voidSale(s.id)">Anular</button>
+                    } @else { <span class="hint">Anulada</span> }
+                  </td>
                 </tr>
               } @empty { <tr><td colspan="7" class="empty">No hay ventas este día.</td></tr> }
             </tbody>
@@ -136,8 +152,56 @@ interface TicketLine { key: string; productId: string | null; name: string; pric
         </div>
       }
     </section>
+
+    @if (receipt(); as r) { <app-receipt [sale]="r" (closed)="receipt.set(null)" /> }
+
+    @if (expenseOpen()) {
+      <div class="scrim" (click)="expenseOpen.set(false)"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="Gasto rápido">
+        <form (ngSubmit)="saveExpense()">
+          <h2>Gasto rápido</h2>
+          <p class="hint">Para algo que pagaste ahora (hielo, gas, bolsas…). Si es una factura de insumos, mejor en <b>Compras</b> para que sume al inventario.</p>
+          <div class="field"><label for="g-c">¿Qué pagaste?</label><input id="g-c" name="c" [(ngModel)]="expConcept" maxlength="120" required></div>
+          <div class="row2">
+            <div class="field"><label for="g-v">Valor</label><input id="g-v" type="number" min="50" step="50" name="v" [(ngModel)]="expValue"></div>
+            <div class="field"><label for="g-k">Tipo</label>
+              <select id="g-k" name="k" [(ngModel)]="expKind">@for (k of kinds; track k.value) { <option [value]="k.value">{{ k.label }}</option> }</select></div>
+          </div>
+          <p class="hint">¿Con qué pagaste?</p>
+          <div class="seg">
+            @for (m of payments.slice(0, 5); track m.value) { <button type="button" [class.on]="expPaid === m.value" (click)="expPaid = m.value">{{ m.icon }} {{ m.label }}</button> }
+          </div>
+          <div class="acts"><span class="spacer"></span>
+            <button class="btn btn-ghost" type="button" (click)="expenseOpen.set(false)">Cancelar</button>
+            <button class="btn btn-brand" type="submit" [disabled]="busy()">Guardar gasto</button>
+          </div>
+        </form>
+      </aside>
+    }
+
+    @if (wasteOpen()) {
+      <div class="scrim" (click)="wasteOpen.set(false)"></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="Merma de plato">
+        <form (ngSubmit)="saveWaste()">
+          <h2>Merma de plato</h2>
+          <p class="hint">Un plato que se cayó, se quemó o se regaló. Se descuentan los insumos de su receta (no es una venta).</p>
+          <div class="field"><label for="w-p">Plato</label>
+            <select id="w-p" name="p" [(ngModel)]="wasteProduct">@for (p of products(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }</select></div>
+          <div class="row2">
+            <div class="field"><label for="w-q">Cantidad</label><input id="w-q" type="number" min="1" max="500" name="q" [(ngModel)]="wasteQty"></div>
+            <div class="field"><label for="w-n">Motivo</label><input id="w-n" name="n" [(ngModel)]="wasteNote" maxlength="150" placeholder="Se quemó"></div>
+          </div>
+          <div class="acts"><span class="spacer"></span>
+            <button class="btn btn-ghost" type="button" (click)="wasteOpen.set(false)">Cancelar</button>
+            <button class="btn btn-brand" type="submit" [disabled]="busy()">Registrar merma</button>
+          </div>
+        </form>
+      </aside>
+    }
   `,
   styles: `
+    .fix { font-size: .82rem; padding: .5rem .7rem; border-radius: 12px; background: var(--sun-soft); border: 1.5px solid var(--cocoa); }
+    .row-acts { white-space: nowrap; } .row-acts .danger-link { margin-left: .6rem; }
     .pos { display: grid; grid-template-columns: 1fr minmax(320px, 400px); gap: 1.2rem; align-items: start; }
     .cats { margin-bottom: 1rem; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; }
@@ -190,6 +254,19 @@ export default class PosPage {
   protected readonly busy = signal(false);
   protected readonly listDate = signal(this.today);
   protected readonly day = signal<DaySales | null>(null);
+  protected readonly kinds = EXPENSE_KINDS.filter((k) => k.value !== 'InversionInicial');
+  protected readonly receipt = signal<Sale | null>(null);
+  protected readonly correcting = signal<Sale | null>(null);
+  protected readonly customers = signal<string[]>([]);
+  protected readonly expenseOpen = signal(false);
+  protected readonly wasteOpen = signal(false);
+  protected expConcept = '';
+  protected expValue: number | null = null;
+  protected expKind: ExpenseKind = 'Otros';
+  protected expPaid: StorePayment = 'Efectivo';
+  protected wasteProduct = '';
+  protected wasteQty = 1;
+  protected wasteNote = '';
   protected freeName = '';
   protected freePrice: number | null = null;
 
@@ -203,6 +280,7 @@ export default class PosPage {
   constructor() {
     this.api.adminProducts().subscribe({ next: (p) => this.products.set(p), error: (e: unknown) => this.toast.error(problemMessage(e)) });
     this.loadDay();
+    this.store.credits().subscribe({ next: (c) => this.customers.set(c.customers.map((x) => x.customer)) });
   }
 
   protected count(id: string): number {
@@ -247,7 +325,25 @@ export default class PosPage {
     this.customer.set('');
   }
 
+  protected fix(s: Sale): void {
+    this.correcting.set(s);
+    this.lines.set(s.lines.map((l) => ({
+      key: l.productId ?? crypto.randomUUID(), productId: l.productId, name: l.product,
+      price: l.quantity ? l.amount / l.quantity : 0, listPrice: l.listPrice, qty: l.quantity,
+    })));
+    this.payment.set(s.payment);
+    this.customer.set(s.customer ?? '');
+    this.date.set(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date(s.at)));
+    this.toTicket();
+  }
+
+  protected cancelFix(): void {
+    this.correcting.set(null);
+    this.clear();
+  }
+
   protected charge(): void {
+    const old = this.correcting();
     this.busy.set(true);
     this.store.createSale({
       payment: this.payment(),
@@ -258,7 +354,14 @@ export default class PosPage {
       })),
     }).subscribe({
       next: (s) => {
-        this.toast.ok(`Venta registrada: ${s.total.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}`);
+        if (old) {
+          this.store.voidSale(old.id).subscribe({ next: () => this.loadDay() });
+          this.correcting.set(null);
+          this.toast.ok('Venta corregida.');
+        } else {
+          this.toast.ok(`Venta registrada: ${s.total.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}`);
+          this.receipt.set(s);
+        }
         this.busy.set(false);
         this.clear();
         this.payment.set('Efectivo');
@@ -269,6 +372,50 @@ export default class PosPage {
         this.toast.error(problemMessage(e));
         this.busy.set(false);
       },
+    });
+  }
+
+  protected openExpense(): void {
+    this.expConcept = '';
+    this.expValue = null;
+    this.expKind = 'Otros';
+    this.expPaid = 'Efectivo';
+    this.expenseOpen.set(true);
+  }
+
+  protected saveExpense(): void {
+    const value = Number(this.expValue);
+    if (!this.expConcept.trim() || !(value > 0)) {
+      this.toast.error('Escribe qué pagaste y el valor.');
+      return;
+    }
+    this.busy.set(true);
+    this.store.createExpense({
+      date: this.date() === this.today ? null : this.date(), supplier: null, invoice: null, kind: this.expKind, paidWith: this.expPaid, note: null,
+      lines: [{ description: this.expConcept.trim(), supplyId: null, quantity: 1, unitPrice: value }],
+    }).subscribe({
+      next: () => { this.toast.ok('Gasto guardado.'); this.busy.set(false); this.expenseOpen.set(false); },
+      error: (e: unknown) => { this.toast.error(problemMessage(e)); this.busy.set(false); },
+    });
+  }
+
+  protected openWaste(): void {
+    this.wasteProduct = this.products()[0]?.id ?? '';
+    this.wasteQty = 1;
+    this.wasteNote = '';
+    this.wasteOpen.set(true);
+  }
+
+  protected saveWaste(): void {
+    if (!this.wasteProduct || !(this.wasteQty >= 1)) return;
+    this.busy.set(true);
+    this.store.wasteProduct(this.wasteProduct, Number(this.wasteQty), this.wasteNote.trim() || null).subscribe({
+      next: ({ value }) => {
+        this.toast.ok(`Merma registrada (costo ${value.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}).`);
+        this.busy.set(false);
+        this.wasteOpen.set(false);
+      },
+      error: (e: unknown) => { this.toast.error(problemMessage(e)); this.busy.set(false); },
     });
   }
 
