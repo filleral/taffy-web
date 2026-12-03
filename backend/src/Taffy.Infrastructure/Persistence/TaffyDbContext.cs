@@ -16,6 +16,21 @@ public sealed class TaffyDbContext(DbContextOptions<TaffyDbContext> options, ICl
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<ProductImageData> ProductImageData => Set<ProductImageData>();
+    public DbSet<Supply> Supplies => Set<Supply>();
+    public DbSet<RecipeItem> RecipeItems => Set<RecipeItem>();
+    public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<SaleLine> SaleLines => Set<SaleLine>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<ExpenseLine> ExpenseLines => Set<ExpenseLine>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<CreditEntry> CreditEntries => Set<CreditEntry>();
+    public DbSet<CashClosing> CashClosings => Set<CashClosing>();
+    public DbSet<OwnMovement> OwnMovements => Set<OwnMovement>();
+    public DbSet<FixedCost> FixedCosts => Set<FixedCost>();
+    public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
+    public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

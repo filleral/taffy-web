@@ -77,19 +77,19 @@ internal sealed class CategoryRepository(TaffyDbContext db) : ICategoryRepositor
 internal sealed class ProductRepository(TaffyDbContext db) : IProductRepository
 {
     public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct) =>
-        db.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted, ct);
+        db.Products.Include(p => p.Category).Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted, ct);
 
     public async Task<IReadOnlyList<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
-        await db.Products.Where(p => ids.Contains(p.Id) && !p.IsDeleted).ToListAsync(ct);
+        await db.Products.Include(p => p.Category).Where(p => ids.Contains(p.Id) && !p.IsDeleted).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetForUpdateAsync(Guid? categoryId, CancellationToken ct) =>
-        await db.Products.Include(p => p.Category)
+        await db.Products.Include(p => p.Category).Include(p => p.Images)
             .Where(p => !p.IsDeleted && (categoryId == null || p.CategoryId == categoryId))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(bool onlyAvailable, CancellationToken ct)
     {
-        var query = db.Products.AsNoTracking().Include(p => p.Category).Where(p => !p.IsDeleted);
+        var query = db.Products.AsNoTracking().Include(p => p.Category).Include(p => p.Images).Where(p => !p.IsDeleted);
         if (onlyAvailable)
         {
             query = query.Where(p => p.IsAvailable);

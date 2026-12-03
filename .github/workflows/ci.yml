@@ -118,8 +118,80 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}')" = "403"
           test "$(curl -s -o /dev/null -w '%{http_code}' $API/api/admin/orders)" = "401"
           echo "OK: flujo completo en PostgreSQL"
+      - name: Gestión de la tienda y fotos
+        run: |
+          set -e
+          API=http://127.0.0.1:5080
+          TOKEN=$(curl -sf -X POST $API/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}' | jq -r '.accessToken')
+          H="Authorization: Bearer $TOKEN"; J='Content-Type: application/json'
+          PID=$(curl -sf $API/api/menu | jq -r '.categories[0].products[0].id')
+
+          # Insumo + receta: cada venta descuenta 25 g
+          SID=$(curl -sf -X POST $API/api/admin/store/supplies -H "$H" -H "$J" -d '{"name":"Carne CI","unit":"g","packPrice":24000,"packSize":1000,"minStock":100,"stock":1000}' | jq -r '.id')
+          curl -sf -X PUT $API/api/admin/store/recipes/$PID -H "$H" -H "$J" -d "{\"items\":[{\"supplyId\":\"$SID\",\"quantity\":25}]}"
+          curl -sf $API/api/admin/store/costs -H "$H" | jq -e --arg id "$PID" '.[] | select(.productId == $id) | .cost == 600 and .recommendedPrice > 0'
+
+          # Caja rápida: venta en efectivo y venta fiada
+          SALE=$(curl -sf -X POST $API/api/admin/store/sales -H "$H" -H "$J" -d "{\"payment\":\"Efectivo\",\"customer\":null,\"lines\":[{\"productId\":\"$PID\",\"quantity\":2,\"unitPrice\":null}]}" | jq -r '.id')
+          curl -sf -X POST $API/api/admin/store/sales -H "$H" -H "$J" -d "{\"payment\":\"Fiado\",\"customer\":\"Vecina CI\",\"lines\":[{\"productId\":\"$PID\",\"quantity\":1,\"unitPrice\":null},{\"productId\":null,\"quantity\":1,\"unitPrice\":1500,\"name\":\"Bolsa\"}]}" > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/admin/store/sales -H "$H" -H "$J" -d "{\"payment\":\"Fiado\",\"customer\":null,\"lines\":[{\"productId\":\"$PID\",\"quantity\":1,\"unitPrice\":null}]}")" = "400"
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 925'
+          curl -sf $API/api/admin/store/credits -H "$H" | jq -e '.totalOwed > 1500 and .customersOwing == 1'
+          curl -sf -X POST $API/api/admin/store/credits -H "$H" -H "$J" -d '{"customer":"Vecina CI","kind":"Abono","amount":1500,"method":"Nequi","note":"abono"}'
+
+          # Pedido web entregado → entra solo a la caja (idempotente)
+          OID=$(curl -sf $API/api/admin/orders -H "$H" | jq -r '[.items[] | select(.status == "Preparing")][0].id')
+          for st in Ready Delivered; do curl -sf -X PATCH $API/api/admin/orders/$OID/status -H "$H" -H "$J" -d "{\"status\":\"$st\"}" > /dev/null; done
+          curl -sf $API/api/admin/store/sales -H "$H" | jq -e '[.sales[] | select(.channel == "Web")] | length == 1'
+
+          # Compra que suma al inventario, y borrarla lo devuelve
+          EXP=$(curl -sf -X POST $API/api/admin/store/expenses -H "$H" -H "$J" -d "{\"date\":null,\"supplier\":\"D1\",\"invoice\":\"F-1\",\"kind\":\"Insumos\",\"paidWith\":\"Efectivo\",\"note\":null,\"lines\":[{\"description\":\"Carne\",\"supplyId\":\"$SID\",\"quantity\":1,\"unitPrice\":25000}]}" | jq -r '.id')
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 1875 and .packPrice == 25000'
+          curl -sf -X DELETE $API/api/admin/store/expenses/$EXP -H "$H"
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 875'
+
+          # Anular la venta devuelve insumos
+          curl -sf -X POST $API/api/admin/store/sales/$SALE/void -H "$H"
+          curl -sf $API/api/admin/store/supplies -H "$H" | jq -e --arg id "$SID" '.[] | select(.id == $id) | .stock == 925'
+
+          # Cierre de caja, saldos, metas, lista de compras y panel
+          TODAY=$(TZ=America/Bogota date +%F)
+          curl -sf -X PUT $API/api/admin/store/closing/$TODAY -H "$H" -H "$J" -d '{"openingBase":20000,"countedCash":20000,"note":"CI"}' | jq -e '.saved and .countedCash == 20000 and .expectedCash > 20000'
+          curl -sf -X POST $API/api/admin/store/own-movements -H "$H" -H "$J" -d '{"kind":"Traslado","from":"Efectivo","to":"CajitaNu","amount":5000,"note":"CI"}'
+          curl -sf $API/api/admin/store/balances -H "$H" | jq -e '.accounts | length >= 2'
+          curl -sf -X POST $API/api/admin/store/fixed-costs -H "$H" -H "$J" -d '{"id":null,"concept":"Gas","amount":110000,"everyDays":30}' > /dev/null
+          curl -sf $API/api/admin/store/settings -H "$H" | jq -e '.fixedMonthly == 110000 and .monthlySalesGoal == 1500000'
+          curl -sf $API/api/admin/store/shopping -H "$H" | jq -e '.items | type == "array"'
+          curl -sf $API/api/admin/store/panel -H "$H" | jq -e '.monthStats.sales > 0 and (.days | length) >= 1 and .investment.initial == 360000'
+
+          # Importación del Excel
+          curl -sf -X POST $API/api/admin/store/import -H "$H" -H "$J" -d '{"force":true,"supplies":[{"name":"Masa CI","unit":"disco","packPrice":5000,"packSize":15,"stock":8,"minStock":15}],"recipes":[],"registro":[{"row":5,"date":"2026-10-22","type":"Venta","category":"Empanadas","product":"Producto que no existe","quantity":1,"amount":3000,"method":"Efectivo","note":null,"cost":1266}],"purchases":[],"closings":[{"date":"2026-10-22","base":0,"counted":17500,"note":null}],"movements":[{"date":"2026-10-25","from":"Efectivo","to":null,"amount":5800,"note":"Faltante"}],"fixedCosts":[],"shopping":[],"balances":{"date":"2026-10-25","afterRow":5,"cash":59600,"nu":162509,"nuYieldPercent":9.25}}' | jq -e '.sales == 1 and (.unmatchedProducts | length) == 1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/admin/store/import -H "$H" -H "$J" -d '{"force":false,"supplies":[],"recipes":[],"registro":[],"purchases":[],"closings":[],"movements":[],"fixedCosts":[],"shopping":[],"balances":null}')" = "409"
+          test "$(curl -s -o /dev/null -w '%{http_code}' $API/api/admin/store/panel)" = "401"
+          echo "OK: gestión de la tienda"
+
+          # Fotos: PNG válido se sube y se sirve; un SVG/HTML disfrazado se rechaza
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | base64 -d > pixel.png
+          printf '<svg onload="alert(1)"></svg>' > evil.png
+          IMG=$(curl -sf -X POST $API/api/admin/products/$PID/images -H "$H" -F "file=@pixel.png;type=image/png" | jq -r '.id')
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/admin/products/$PID/images -H "$H" -F "file=@evil.png;type=image/png")" = "400"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/admin/products/$PID/images -F "file=@pixel.png")" = "401"
+          curl -sf -D - -o /dev/null $API/api/images/$IMG | grep -i 'content-type: image/png'
+          curl -sf $API/api/menu | jq -e --arg id "$IMG" '[.categories[].products[].images[]] | index($id) != null'
+          curl -sf -X DELETE $API/api/admin/products/$PID/images/$IMG -H "$H"
+          echo "OK: fotos de los platos"
+      - name: Base ya existente recibe las tablas nuevas (SchemaSync)
+        run: |
+          set -e
+          pkill -f Taffy.Api || true; sleep 2
+          PGPASSWORD=postgres psql -h localhost -U postgres -d taffy -c 'DROP TABLE "ShoppingItems";'
+          nohup dotnet run --project src/Taffy.Api -c Release --no-build --no-launch-profile > api2.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5080/health && break; sleep 2; done
+          TOKEN=$(curl -sf -X POST http://127.0.0.1:5080/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}' | jq -r '.accessToken')
+          curl -sf http://127.0.0.1:5080/api/admin/store/shopping -H "Authorization: Bearer $TOKEN" | jq -e '.items | length == 0'
+          echo "OK: SchemaSync"
       - if: failure()
-        run: cat api.log
+        run: cat api.log api2.log 2>/dev/null || true
 
   docker:
     name: Imagen Docker de la API (Render)

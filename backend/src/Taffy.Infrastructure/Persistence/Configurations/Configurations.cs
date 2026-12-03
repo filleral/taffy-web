@@ -81,6 +81,9 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.Badge).HasMaxLength(30);
         b.HasIndex(x => new { x.CategoryId, x.IsAvailable });
         b.HasIndex(x => x.IsDeleted);
+
+        b.HasMany(x => x.Images).WithOne().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Images).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

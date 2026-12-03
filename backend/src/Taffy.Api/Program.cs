@@ -179,6 +179,7 @@ app.MapAuthEndpoints();
 app.MapCatalogEndpoints();
 app.MapOrderEndpoints();
 app.MapPaymentEndpoints();
+app.MapStoreEndpoints();
 
 // ---------- Base de datos (migraciones + menú + admin inicial) ----------
 if (config.GetValue("Database:InitializeOnStartup", true))

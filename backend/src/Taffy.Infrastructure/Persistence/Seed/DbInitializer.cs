@@ -33,7 +33,12 @@ public sealed class DbInitializer(
         else
         {
             logger.LogWarning("No hay migraciones: se usa EnsureCreated. Crea la migración inicial antes de producción (ver README).");
-            await db.Database.EnsureCreatedAsync(ct);
+            var created = await db.Database.EnsureCreatedAsync(ct);
+            if (!created)
+            {
+                // La base ya existía (p. ej. Neon en producción): crea solo las tablas nuevas.
+                await SchemaSync.ApplyAsync(db, logger, ct);
+            }
         }
 
         await SeedMenuAsync(ct);

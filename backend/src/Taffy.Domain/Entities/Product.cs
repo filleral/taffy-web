@@ -6,6 +6,8 @@ namespace Taffy.Domain.Entities;
 /// <summary>Producto del menú. Los precios se manejan en pesos colombianos (COP) sin decimales.</summary>
 public sealed class Product : AuditableEntity
 {
+    private readonly List<ProductImage> _images = [];
+
     private Product() { } // EF Core
 
     private Product(Guid categoryId, string name, string slug, string? description, decimal price)
@@ -36,6 +38,9 @@ public sealed class Product : AuditableEntity
     /// <summary>Borrado lógico: el plato desaparece del menú pero los pedidos antiguos conservan su historial.</summary>
     public bool IsDeleted { get; private set; }
     public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>Fotos subidas desde el panel (la de menor orden es la principal).</summary>
+    public IReadOnlyCollection<ProductImage> Images => _images;
 
     public static Result<Product> Create(Guid categoryId, string name, string slug, string? description, decimal price)
     {

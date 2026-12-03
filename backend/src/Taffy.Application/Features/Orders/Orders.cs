@@ -318,7 +318,7 @@ internal sealed class SearchOrdersHandler(IOrderRepository orders)
 
 public sealed record UpdateOrderStatusCommand(Guid Id, OrderStatus Status) : ICommand<OrderDto>;
 
-internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, StockRestorer stock, IUnitOfWork uow)
+internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, StockRestorer stock, Store.SaleRecorder sales, IUnitOfWork uow)
     : IRequestHandler<UpdateOrderStatusCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(UpdateOrderStatusCommand request, CancellationToken cancellationToken)
@@ -338,6 +338,11 @@ internal sealed class UpdateOrderStatusHandler(IOrderRepository orders, StockRes
         if (request.Status == OrderStatus.Cancelled)
         {
             await stock.RestoreAsync(order, cancellationToken);
+        }
+        else if (request.Status == OrderStatus.Delivered)
+        {
+            // El pedido entregado entra solo a la caja (ventas, costos e insumos).
+            await sales.RecordOrderAsync(order, cancellationToken);
         }
 
         await uow.SaveChangesAsync(cancellationToken);

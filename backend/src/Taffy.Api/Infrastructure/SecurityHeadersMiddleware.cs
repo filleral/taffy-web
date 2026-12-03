@@ -12,7 +12,8 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
             h["X-Frame-Options"] = "DENY";
             h["Referrer-Policy"] = "no-referrer";
             h["Cross-Origin-Opener-Policy"] = "same-origin";
-            h["Cross-Origin-Resource-Policy"] = "same-site";
+            // Las fotos de los platos se muestran desde el frontend (otro dominio): deben poder incrustarse.
+            h["Cross-Origin-Resource-Policy"] = context.Request.Path.StartsWithSegments("/api/images") ? "cross-origin" : "same-site";
             h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
             h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
             h.Remove("Server");

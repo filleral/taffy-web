@@ -18,7 +18,8 @@ public sealed record ProductDto(
     bool IsFeatured,
     string? Badge,
     int SortOrder,
-    int? Stock);
+    int? Stock,
+    IReadOnlyList<Guid>? Images = null);
 
 public sealed record CategoryDto(Guid Id, string Name, string Slug, string Icon, int SortOrder, int ProductCount = 0);
 
@@ -30,7 +31,8 @@ public static class ProductMapping
 {
     public static ProductDto ToDto(this Product p) => new(
         p.Id, p.CategoryId, p.Category?.Name ?? string.Empty, p.Name, p.Slug, p.Description, p.Price,
-        p.ImageUrl, p.IsAvailable, p.IsFeatured, p.Badge, p.SortOrder, p.Stock);
+        p.ImageUrl, p.IsAvailable, p.IsFeatured, p.Badge, p.SortOrder, p.Stock,
+        p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => i.Id).ToList());
 
     public static CategoryDto ToDto(this Category c) => new(c.Id, c.Name, c.Slug, c.Icon, c.SortOrder);
 }

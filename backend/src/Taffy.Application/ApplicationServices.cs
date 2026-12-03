@@ -20,6 +20,8 @@ public static class ApplicationServices
             new(typeof(SessionIssuer), typeof(SessionIssuer)),
             new(typeof(Features.Orders.PaymentReconciler), typeof(Features.Orders.PaymentReconciler)),
             new(typeof(Features.Orders.StockRestorer), typeof(Features.Orders.StockRestorer)),
+            new(typeof(Features.Store.SaleRecorder), typeof(Features.Store.SaleRecorder)),
+            new(typeof(Features.Store.ClosingCalculator), typeof(Features.Store.ClosingCalculator)),
         };
 
         var openTypes = new[] { typeof(IRequestHandler<,>), typeof(IValidator<>) };
