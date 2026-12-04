@@ -57,3 +57,8 @@ form {
 app-auth-poster em { color: var(--sun); font-family: var(--font-script); font-weight: 400; }
 
 .sub a { color: var(--brand); font-weight: 700; }
+
+.consent { display: flex; gap: .6rem; align-items: flex-start; font-size: .85rem; line-height: 1.45; cursor: pointer; }
+.consent input { width: 20px; height: 20px; flex: none; margin-top: .1rem; accent-color: var(--brand); }
+.consent a { color: var(--brand-deep); font-weight: 700; }
+.hint.err { color: var(--brand-deep); font-weight: 700; }

@@ -16,7 +16,7 @@ import { ToastService } from '../../core/ui/toast.service';
     <div class="page">
       <form class="box" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="head">
-          <img src="/img/logo.webp" alt="" width="84" height="84">
+          <img src="/img/logo-256.webp" alt="" width="84" height="84">
           <div>
             <p class="mono tag-admin">Panel de administración</p>
             <h1>Comidas Taffy</h1>

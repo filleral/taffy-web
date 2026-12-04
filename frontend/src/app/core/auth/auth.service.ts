@@ -40,7 +40,7 @@ export class AuthService {
       .pipe(tap((s) => this._session.set(s)), map((s) => s.user));
   }
 
-  register(data: { fullName: string; email: string; phone: string | null; password: string }): Observable<User> {
+  register(data: { fullName: string; email: string; phone: string | null; password: string; acceptedPolicies: boolean }): Observable<User> {
     return this.http
       .post<Session>('/api/auth/register', data, this.options())
       .pipe(tap((s) => this._session.set(s)), map((s) => s.user));

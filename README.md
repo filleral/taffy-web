@@ -177,3 +177,18 @@ van en tablas nuevas; no agregar columnas a tablas existentes sin migración.
 
 **Fotos de los platos:** Panel → Menú y fotos → editar plato. Hasta 6 por plato, se comprimen a
 WEBP en el navegador y se guardan en la base (Render gratis no tiene disco).
+
+## Legal, rendimiento, Search Console y Analytics
+
+- **Páginas legales** (`/legal/terminos`, `/legal/privacidad`, `/legal/devoluciones`, `/legal/cookies`): Ley 1581 de 2012 y
+  Ley 1480 de 2011. Completa `BRAND.legal` (titular, cédula/NIT y correo) en `frontend/src/app/core/brand.ts`.
+  Registro y pedidos de invitados exigen aceptar la política; la API guarda la prueba en `PolicyConsents`
+  (versión `PolicyConsent.CurrentVersion`: súbela si cambian los textos).
+- **Rendimiento:** inicio, menú y páginas legales se pre-renderizan en el build (HTML listo, con hidratación).
+  Precios y menú se piden siempre en el navegador. Hidratación sin scripts en línea, compatible con la CSP.
+- **Search Console:** `public/sitemap.xml`, `public/robots.txt`, datos estructurados `Restaurant` en `index.html`,
+  canónicas y `noindex` en páginas privadas. Para verificar: Search Console → Prefijo de URL → «Etiqueta HTML»,
+  pega la etiqueta en `frontend/src/index.html` (hay un comentario donde va) y envía `sitemap.xml`.
+- **Analytics (GA4):** pon tu ID `G-XXXXXXX` en `environment.production.ts` (`gaMeasurementId`). Sin ID no se carga
+  nada ni aparece el aviso de cookies. Con ID, Google solo se carga si la persona acepta. Eventos: `page_view`,
+  `add_to_cart`, `begin_checkout`, `purchase`, `sign_up`, `generate_lead` (WhatsApp). Nunca se mide el panel admin.

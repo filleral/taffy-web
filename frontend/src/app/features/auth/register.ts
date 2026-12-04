@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { problemMessage } from '../../core/api/api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { safeReturnUrl } from '../../core/auth/guards';
@@ -67,6 +68,15 @@ function passwordPolicy(control: AbstractControl<string>): ValidationErrors | nu
           </div>
           <span class="hint">{{ form.controls.password.errors?.['policy'] ?? 'Buena contraseña.' }}</span>
 
+          <label class="consent">
+            <input type="checkbox" formControlName="acceptedPolicies">
+            <span>Acepto los <a routerLink="/legal/terminos" target="_blank">términos y condiciones</a> y autorizo el
+              <a routerLink="/legal/privacidad" target="_blank">tratamiento de mis datos personales</a>.</span>
+          </label>
+          @if (form.controls.acceptedPolicies.touched && form.controls.acceptedPolicies.invalid) {
+            <span class="hint err">Para crear la cuenta debes aceptar.</span>
+          }
+
           <button class="btn btn-brand btn-block" type="submit" [disabled]="loading()">
             {{ loading() ? 'Creando…' : 'Crear cuenta' }}
           </button>
@@ -82,6 +92,7 @@ export default class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly volver = input<string>();
 
@@ -94,6 +105,7 @@ export default class Register {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     phone: ['', [Validators.pattern(/^[\d+\- ]{7,20}$/)]],
     password: ['', [Validators.required, Validators.maxLength(128), passwordPolicy]],
+    acceptedPolicies: [false, [Validators.requiredTrue]],
   });
 
   private readonly password = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
@@ -118,9 +130,10 @@ export default class Register {
     const v = this.form.getRawValue();
 
     this.auth
-      .register({ fullName: v.fullName.trim(), email: v.email.trim(), phone: v.phone.trim() || null, password: v.password })
+      .register({ fullName: v.fullName.trim(), email: v.email.trim(), phone: v.phone.trim() || null, password: v.password, acceptedPolicies: v.acceptedPolicies })
       .subscribe({
         next: (user) => {
+          this.analytics.signUp();
           this.toast.ok(`¡Bienvenido a Taffy, ${user.fullName.split(' ')[0]}!`);
           void this.router.navigateByUrl(safeReturnUrl(this.volver(), '/menu'));
         },

@@ -131,6 +131,16 @@
             }
           </div>
 
+          @if (isGuest()) {
+            <label class="accept">
+              <input type="checkbox" formControlName="acceptedPolicies">
+              <span>Acepto los <a routerLink="/legal/terminos" target="_blank">términos y condiciones</a> y autorizo el
+                <a routerLink="/legal/privacidad" target="_blank">tratamiento de mis datos</a> para gestionar mi pedido.</span>
+            </label>
+          }
+          <p class="legal-note">Comida preparada: no aplica retracto (art. 47 Ley 1480). Si algo llega mal, te lo reponemos.
+            <a routerLink="/legal/devoluciones" target="_blank">Ver cambios y reversión del pago</a>.</p>
+
           @if (isOnline() && fee() > 0) {
             <label class="accept reveal">
               <input type="checkbox" formControlName="acceptFee">

@@ -170,3 +170,8 @@ internal sealed class StoreRepository(TaffyDbContext db) : IStoreRepository
 
     public void RemoveShopping(ShoppingItem item) => db.ShoppingItems.Remove(item);
 }
+
+internal sealed class ConsentRepository(TaffyDbContext db) : IConsentRepository
+{
+    public void Add(PolicyConsent consent) => db.PolicyConsents.Add(consent);
+}

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AnalyticsService } from '../../core/analytics/analytics.service';
 import { ApiService, problemMessage } from '../../core/api/api.service';
 import { MenuStore } from '../../core/api/menu.store';
 import { DeliveryType, DeliveryZone, PaymentMethod, PaymentOptions, Quote, distanceKm, isSafeCheckoutUrl } from '../../core/api/models';
@@ -25,6 +26,7 @@ export default class Checkout {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly recent = inject(RecentOrders);
+  private readonly analytics = inject(AnalyticsService);
   protected readonly auth = inject(AuthService);
   protected readonly cart = inject(CartService);
   protected readonly deliveryFee = BRAND.deliveryFee;
@@ -53,6 +55,7 @@ export default class Checkout {
     phone: ['', [Validators.pattern(/^[\d+\- ]{7,20}$/)]],
     email: ['', [Validators.email, Validators.maxLength(254)]],
     acceptFee: [false],
+    acceptedPolicies: [false],
   });
 
   private readonly delivery = toSignal(this.form.controls.deliveryType.valueChanges, { initialValue: 'Pickup' as DeliveryType });
@@ -67,6 +70,8 @@ export default class Checkout {
 
   constructor() {
     inject(MenuStore).load(true);
+    this.analytics.beginCheckout(this.cart.subtotal(),
+      this.cart.lines().map((l) => ({ item_id: l.productId, item_name: l.name, price: l.price, quantity: l.quantity })));
 
     this.api.deliveryZone().subscribe({ next: (z) => this.zone.set(z), error: () => this.zone.set(null) });
     this.api.paymentOptions().subscribe({ next: (o) => this.options.set(o), error: () => this.options.set(null) });
@@ -95,6 +100,9 @@ export default class Checkout {
       this.form.controls.phone.markAsTouched();
       return this.toast.error('Escribe tu nombre y celular para el pedido.');
     }
+    if (this.isGuest() && !v.acceptedPolicies) {
+      return this.toast.error('Acepta los términos y el tratamiento de tus datos para hacer el pedido.');
+    }
     if (v.paymentMethod === 'Online' && !v.acceptFee && this.fee() > 0) {
       return this.toast.error('Acepta la comisión del pago en línea para continuar.');
     }
@@ -113,9 +121,12 @@ export default class Checkout {
         addressReference: v.deliveryType === 'Delivery' ? v.reference.trim() || null : null,
         latitude: v.deliveryType === 'Delivery' && this.geo().state === 'inside' ? this.geo().lat ?? null : null,
         longitude: v.deliveryType === 'Delivery' && this.geo().state === 'inside' ? this.geo().lng ?? null : null,
+        acceptedPolicies: this.isGuest() ? v.acceptedPolicies : true,
       })
       .subscribe({
         next: ({ order, checkoutUrl }) => {
+          this.analytics.purchase(order.number, order.total, order.deliveryFee, order.paymentMethod,
+            this.cart.lines().map((l) => ({ item_id: l.productId, item_name: l.name, price: l.price, quantity: l.quantity })));
           this.cart.clear();
           this.recent.add({ code: order.trackingCode, number: order.number, createdAt: order.createdAt });
 

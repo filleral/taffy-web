@@ -81,14 +81,16 @@ jobs:
           echo "Productos en el menú: $(echo "$MENU" | jq '[.categories[].products[]] | length')"
 
           # Pedido como invitado (sin cuenta) con domicilio en Facatativá
-          ORDER=$(curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":2}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Cra 15 # 4C-23\",\"neighborhood\":\"El Bosque\",\"notes\":null,\"guest\":{\"name\":\"Prueba CI\",\"phone\":\"3001234567\",\"email\":null}}")
+          ORDER=$(curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":2}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Cra 15 # 4C-23\",\"neighborhood\":\"El Bosque\",\"notes\":null,\"guest\":{\"name\":\"Prueba CI\",\"phone\":\"3001234567\",\"email\":null},\"acceptedPolicies\":true}")
           CODE=$(echo "$ORDER" | jq -r '.order.trackingCode'); NUM=$(echo "$ORDER" | jq -r '.order.number')
           echo "Pedido #$NUM total $(echo "$ORDER" | jq '.order.total')"
           test "$NUM" -ge 1001
           curl -sf $API/api/orders/track/$CODE | jq -e '.status == "Pending"'
+          # Invitado sin aceptar la política de datos (Ley 1581): se rechaza
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":1}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null}}")" = "400"
 
           # Domicilio fuera de Facatativá: debe rechazarse
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":1}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Calle 5, Madrid\",\"neighborhood\":\"Centro\",\"notes\":null,\"guest\":{\"name\":\"X\",\"phone\":\"3001234567\",\"email\":null}}")" = "400"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$PID\",\"quantity\":1}],\"deliveryType\":\"Delivery\",\"paymentMethod\":\"Cash\",\"address\":\"Calle 5, Madrid\",\"neighborhood\":\"Centro\",\"notes\":null,\"guest\":{\"name\":\"X\",\"phone\":\"3001234567\",\"email\":null},\"acceptedPolicies\":true}")" = "400"
 
           # Mass assignment: registrarse enviando role=Admin debe fallar
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/auth/register -H 'Content-Type: application/json' -d '{"fullName":"Hacker","email":"h@x.com","phone":null,"password":"Hacker12345","role":"Admin"}')" = "400"
@@ -103,9 +105,9 @@ jobs:
           H="Authorization: Bearer $TOKEN"
           CAT=$(curl -sf -X POST $API/api/admin/categories -H "$H" -H 'Content-Type: application/json' -d '{"name":"Desayunos","icon":"combo","sortOrder":20}' | jq -r '.id')
           NEWP=$(curl -sf -X POST $API/api/admin/products -H "$H" -H 'Content-Type: application/json' -d "{\"categoryId\":\"$CAT\",\"name\":\"Desayuno sorpresa\",\"description\":null,\"price\":35000,\"imageUrl\":null,\"isFeatured\":false,\"badge\":null,\"sortOrder\":1,\"stock\":2}" | jq -r '.id')
-          curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":2}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null}}" > /dev/null
+          curl -sf -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":2}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null},\"acceptedPolicies\":true}" > /dev/null
           curl -sf $API/api/admin/products -H "$H" | jq -e --arg id "$NEWP" '.[] | select(.id == $id) | .stock == 0 and .isAvailable == false'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":1}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null}}")" != "201"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST $API/api/orders -H 'Content-Type: application/json' -d "{\"items\":[{\"productId\":\"$NEWP\",\"quantity\":1}],\"deliveryType\":\"Pickup\",\"paymentMethod\":\"Cash\",\"address\":null,\"notes\":null,\"guest\":{\"name\":\"CI\",\"phone\":\"3001234567\",\"email\":null},\"acceptedPolicies\":true}")" != "201"
           curl -sf -X PATCH $API/api/admin/products/$NEWP/quick -H "$H" -H 'Content-Type: application/json' -d '{"price":36000,"setStock":true,"stock":10}' | jq -e '.price == 36000 and .stock == 10'
           curl -sf -X POST $API/api/admin/products/adjust-prices -H "$H" -H 'Content-Type: application/json' -d "{\"categoryId\":\"$CAT\",\"percent\":10,\"roundTo\":100}" | jq -e '.updated == 1'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE $API/api/admin/categories/$CAT -H "$H")" = "409"
@@ -198,6 +200,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5080/health && break; sleep 2; done
           TOKEN=$(curl -sf -X POST http://127.0.0.1:5080/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}' | jq -r '.accessToken')
           curl -sf http://127.0.0.1:5080/api/admin/store/shopping -H "Authorization: Bearer $TOKEN" | jq -e '.items | length == 0'
+          test "$(PGPASSWORD=postgres psql -h localhost -U postgres -d taffy -tAc 'SELECT COUNT(*) FROM "PolicyConsents"')" -ge 1
           echo "OK: SchemaSync"
       - if: failure()
         run: cat api.log api2.log 2>/dev/null || true

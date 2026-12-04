@@ -1,4 +1,9 @@
 User-agent: *
+Allow: /
 Disallow: /admin
-Disallow: /pedido/seguimiento/
+Disallow: /pedido
 Disallow: /mis-pedidos
+Disallow: /ingresar
+Disallow: /registro
+
+Sitemap: https://comidas-taffy.web.app/sitemap.xml

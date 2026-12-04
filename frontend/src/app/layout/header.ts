@@ -10,8 +10,8 @@ import { CartService } from '../core/cart/cart.service';
   template: `
     <header class="bar" [class.scrolled]="scrolled()">
       <div class="wrap row">
-        <a routerLink="/" class="logo" aria-label="Comidas Taffy, inicio">
-          <img src="/img/logo.webp" alt="" width="52" height="52">
+        <a routerLink="/" class="logo">
+          <img src="/img/logo-128.webp" alt="" width="52" height="52" fetchpriority="high">
           <span class="logo-word"><small>Comidas</small>Taffy</span>
         </a>
 

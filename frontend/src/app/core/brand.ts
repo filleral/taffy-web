@@ -17,6 +17,15 @@ export const BRAND = {
   ],
   instagram: { handle: 'comidas_taffy', url: 'https://www.instagram.com/comidas_taffy' },
   mapsUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Cra. 15 # 4C-23, Barrio El Bosque, Facatativá'),
+  /**
+   * Datos del responsable para las páginas legales (Ley 1581 y Estatuto del Consumidor).
+   * Completa el nombre del titular y su cédula o NIT, y un correo para peticiones (PQRS).
+   */
+  legal: {
+    owner: '',
+    document: '',
+    email: '',
+  },
 } as const;
 
 export function whatsappLink(message: string, index = 0): string {

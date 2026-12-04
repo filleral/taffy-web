@@ -201,3 +201,18 @@ internal sealed class StoreSettingsConfiguration : IEntityTypeConfiguration<Stor
         b.Property(x => x.RestDay).HasConversion<int>();
     }
 }
+
+internal sealed class PolicyConsentConfiguration : IEntityTypeConfiguration<PolicyConsent>
+{
+    public void Configure(EntityTypeBuilder<PolicyConsent> b)
+    {
+        b.ToTable("PolicyConsents");
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Subject).HasMaxLength(254).IsRequired();
+        b.Property(x => x.Channel).HasMaxLength(20).IsRequired();
+        b.Property(x => x.PolicyVersion).HasMaxLength(20).IsRequired();
+        b.Property(x => x.IpAddress).HasMaxLength(45);
+        b.HasIndex(x => x.Subject);
+        b.HasIndex(x => x.UserId);
+    }
+}

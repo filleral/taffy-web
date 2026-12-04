@@ -87,7 +87,7 @@ export default class MenuPage implements AfterViewChecked {
   private observer?: IntersectionObserver;
   private observed = 0;
   /** Fragmento (#combos) llegado desde el índice del home: se aplica cuando el menú ya está pintado. */
-  private pendingFragment: string | null = location.hash ? decodeURIComponent(location.hash.slice(1)) : null;
+  private pendingFragment: string | null = typeof location !== 'undefined' && location.hash ? decodeURIComponent(location.hash.slice(1)) : null;
 
   protected readonly visible = computed(() => {
     const q = normalize(this.query().trim());
@@ -107,6 +107,7 @@ export default class MenuPage implements AfterViewChecked {
   }
 
   ngAfterViewChecked(): void {
+    if (typeof IntersectionObserver === 'undefined') return; // pre-render
     const sections = this.host.nativeElement.querySelectorAll('section.cat') as NodeListOf<HTMLElement>;
     if (sections.length === this.observed) return;
     this.observed = sections.length;

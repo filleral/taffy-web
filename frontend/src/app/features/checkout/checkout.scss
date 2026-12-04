@@ -126,3 +126,6 @@ legend {
   &.inside p { color: #1d6b3b; font-weight: 800; }
   &.outside { padding: 0.8rem; border-radius: 12px; background: #ffe3ef; p { color: var(--brand-deep); font-weight: 800; } }
 }
+
+.accept a, .legal-note a { color: var(--brand-deep); font-weight: 700; }
+.legal-note { font-size: .78rem; color: var(--cocoa-soft); line-height: 1.45; margin: .2rem 0 .6rem; }

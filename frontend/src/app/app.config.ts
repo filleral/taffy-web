@@ -1,7 +1,9 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { isPlatformBrowser } from '@angular/common';
 import {
-  ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners,
+  ApplicationConfig, PLATFORM_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
@@ -24,6 +26,9 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([authInterceptor, apiBaseInterceptor]),
     ),
     // Recupera la sesión al abrir la app usando la cookie HttpOnly (si existe).
-    provideAppInitializer(() => firstValueFrom(inject(AuthService).refresh())),
+    // En el pre-render del build no hay sesión que recuperar.
+    provideAppInitializer(() => (isPlatformBrowser(inject(PLATFORM_ID)) ? firstValueFrom(inject(AuthService).refresh()) : undefined)),
+    // Sin hidratación incremental: evita scripts en línea que la CSP (script-src 'self') bloquearía.
+    provideClientHydration(withNoIncrementalHydration()),
   ],
 };

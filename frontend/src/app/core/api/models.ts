@@ -127,6 +127,8 @@ export interface CreateOrder {
   addressReference: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** Autorización de tratamiento de datos (obligatoria para invitados). */
+  acceptedPolicies: boolean;
 }
 
 export interface DeliveryZone {

@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { Product } from '../api/models';
 
 export interface CartLine {
@@ -17,6 +18,7 @@ const MAX_QTY = 50;
  */
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private readonly analytics = inject(AnalyticsService);
   private readonly _lines = signal<CartLine[]>(this.load());
 
   readonly lines = this._lines.asReadonly();
@@ -50,6 +52,7 @@ export class CartService {
       return [...lines, { productId: product.id, name: product.name, price: product.price, quantity }];
     });
     this.bump.update((n) => n + 1);
+    this.analytics.addToCart({ item_id: product.id, item_name: product.name, item_category: product.categoryName, price: product.price, quantity });
   }
 
   setQuantity(productId: string, quantity: number): void {

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AnalyticsService } from '../core/analytics/analytics.service';
 import { BRAND, whatsappLink } from '../core/brand';
 
 @Component({
@@ -11,7 +12,7 @@ import { BRAND, whatsappLink } from '../core/brand';
     <footer>
       <div class="wrap grid">
         <div class="brand">
-          <img src="/img/logo.webp" alt="Comidas Taffy" width="120" height="120" loading="lazy">
+          <img src="/img/logo-256.webp" alt="Comidas Taffy" width="120" height="120" loading="lazy">
           <div>
             <p class="word">Comidas Taffy</p>
             <p class="script slogan">¡Antojitos que siempre alegran el día!</p>
@@ -42,6 +43,15 @@ import { BRAND, whatsappLink } from '../core/brand';
         <span>© {{ year }} Comidas Taffy · Hecho con amor <span class="heart"></span></span>
         <span><a routerLink="/menu">Menú</a> · <a routerLink="/mis-pedidos">Mis pedidos</a> · <a class="admin" routerLink="/admin/ingresar">Acceso administración</a></span>
       </div>
+      <nav class="wrap policies" aria-label="Información legal">
+        <a routerLink="/legal/terminos">Términos y condiciones</a>
+        <a routerLink="/legal/privacidad">Tratamiento de datos</a>
+        <a routerLink="/legal/devoluciones">Cambios y reversión del pago</a>
+        <a routerLink="/legal/cookies">Cookies</a>
+        @if (analytics.enabled) { <button type="button" (click)="analytics.reset()">Configurar cookies</button> }
+        <a [href]="wa(0)" target="_blank" rel="noopener noreferrer">PQRS</a>
+        <a href="https://www.sic.gov.co" target="_blank" rel="noopener noreferrer">SIC</a>
+      </nav>
     </footer>
   `,
   styles: `
@@ -52,15 +62,19 @@ import { BRAND, whatsappLink } from '../core/brand';
     .eyebrow { color: var(--sun); margin-bottom: .5rem; font-weight: 700; }
     .word { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 700; line-height: .95; }
     .slogan { font-size: 1.6rem; color: var(--sun-soft); }
-    .muted { color: rgba(255,255,255,.7); font-size: .92rem; }
+    .muted { color: rgba(255,255,255,.86); font-size: .92rem; }
     a { color: #fff; font-weight: 700; }
     .legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.25); font-size: .85rem; }
-    .legal .admin { opacity: .6; font-weight: 400; }
+    .legal .admin { opacity: .85; font-weight: 400; }
+    .policies { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: 1rem; font-size: .8rem; }
+    .policies a, .policies button { font-weight: 600; color: #fff; }
+    .policies button { background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; font: inherit; }
     .legal .heart { color: var(--sun); vertical-align: -2px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } }
   `,
 })
 export class Footer {
+  protected readonly analytics = inject(AnalyticsService);
   protected readonly brand = BRAND;
   protected readonly year = new Date().getFullYear();
   protected wa(i: number): string {

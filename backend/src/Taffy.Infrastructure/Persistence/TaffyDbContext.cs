@@ -31,6 +31,7 @@ public sealed class TaffyDbContext(DbContextOptions<TaffyDbContext> options, ICl
     public DbSet<FixedCost> FixedCosts => Set<FixedCost>();
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
+    public DbSet<PolicyConsent> PolicyConsents => Set<PolicyConsent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

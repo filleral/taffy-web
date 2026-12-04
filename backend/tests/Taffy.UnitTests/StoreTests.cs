@@ -171,3 +171,25 @@ public class StoreDomainTests
         Assert.Equal(OwnMovementKind.Aporte, ImportText.MovementKind("Plata de la alcancía", null, StoreAccount.Efectivo));
     }
 }
+
+public class ConsentTests
+{
+    [Fact]
+    public void Registro_exige_aceptar_la_politica_de_datos()
+    {
+        var validator = new Taffy.Application.Features.Auth.RegisterValidator();
+        var without = validator.Validate(new Taffy.Application.Features.Auth.RegisterCommand("Ana Pérez", "ana@correo.co", null, "Empanada-2026-Faca"));
+        var with = validator.Validate(new Taffy.Application.Features.Auth.RegisterCommand("Ana Pérez", "ana@correo.co", null, "Empanada-2026-Faca", true));
+
+        Assert.Contains(without, e => e.Code == "acceptedPolicies");
+        Assert.DoesNotContain(with, e => e.Code == "acceptedPolicies");
+    }
+
+    [Fact]
+    public void Consentimiento_guarda_version_y_normaliza_el_sujeto()
+    {
+        var c = new PolicyConsent("  ANA@Correo.co ", Guid.NewGuid(), null, "registro", DateTimeOffset.UtcNow, "203.0.113.9");
+        Assert.Equal("ana@correo.co", c.Subject);
+        Assert.Equal(PolicyConsent.CurrentVersion, c.PolicyVersion);
+    }
+}

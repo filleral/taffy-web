@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<IProductImageRepository, ProductImageRepository>();
         services.AddScoped<ISupplyRepository, SupplyRepository>();
         services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<IConsentRepository, ConsentRepository>();
         services.AddScoped<DbInitializer>();
 
         services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.Section))

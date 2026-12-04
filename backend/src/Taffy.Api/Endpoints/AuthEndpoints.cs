@@ -25,7 +25,7 @@ public sealed class AuthCookieOptions
 /// <summary>Respuesta pública: el refresh token NUNCA viaja en el cuerpo, solo en cookie HttpOnly.</summary>
 public sealed record SessionResponse(string AccessToken, DateTimeOffset ExpiresAt, UserDto User);
 
-public sealed record RegisterRequest(string FullName, string Email, string? Phone, string Password);
+public sealed record RegisterRequest(string FullName, string Email, string? Phone, string Password, bool AcceptedPolicies = false);
 public sealed record LoginRequest(string Email, string Password);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
@@ -40,7 +40,7 @@ internal static class AuthEndpoints
 
         group.MapPost("/register", async (RegisterRequest body, ISender sender, HttpContext http, IOptions<AuthCookieOptions> cookie, CancellationToken ct) =>
         {
-            var result = await sender.Send(new RegisterCommand(body.FullName, body.Email, body.Phone, body.Password), ct);
+            var result = await sender.Send(new RegisterCommand(body.FullName, body.Email, body.Phone, body.Password, body.AcceptedPolicies), ct);
             return result.ToHttp(r => Session(http, cookie.Value, r, created: true));
         });
 

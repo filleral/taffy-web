@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth/auth.service';
     <div class="admin">
       <aside class="side">
         <a routerLink="/" class="brand">
-          <img class="mark" src="/img/logo.webp" alt="" width="44" height="44">
+          <img class="mark" src="/img/logo-128.webp" alt="" width="44" height="44">
           <span>Comidas Taffy<small class="mono">panel</small></span>
         </a>
         <nav aria-label="Administración">

@@ -64,7 +64,8 @@ public sealed record CreateOrderCommand(
     string? Neighborhood = null,
     string? AddressReference = null,
     double? Latitude = null,
-    double? Longitude = null) : ICommand<CreateOrderResult>;
+    double? Longitude = null,
+    bool AcceptedPolicies = false) : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderValidator : IValidator<CreateOrderCommand>
 {
@@ -129,6 +130,8 @@ internal sealed class CreateOrderHandler(
     ITrackingCodeGenerator codes,
     IUserRepository users,
     IDeliveryZone zone,
+    IConsentRepository consents,
+    IClock clock,
     IUnitOfWork uow) : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
     public async Task<Result<CreateOrderResult>> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -156,6 +159,12 @@ internal sealed class CreateOrderHandler(
         // Con sesión se ignoran los datos de invitado: el pedido queda en la cuenta (y suma sellos).
         var userId = currentUser.UserId;
         var guest = userId is null && request.Guest is { } g ? new GuestContact(g.Name, g.Phone, g.Email) : null;
+
+        // Invitados: deben autorizar el tratamiento de sus datos (con cuenta ya lo hicieron al registrarse).
+        if (userId is null && !request.AcceptedPolicies)
+        {
+            return Auth.ConsentErrors.Required;
+        }
 
         var number = await orders.NextNumberAsync(cancellationToken);
         var created = Order.Create(userId, guest, number, codes.NewCode(), request.DeliveryType, request.PaymentMethod,
@@ -192,6 +201,11 @@ internal sealed class CreateOrderHandler(
         }
 
         orders.Add(order);
+        if (guest is not null)
+        {
+            consents.Add(new PolicyConsent(guest.Phone, null, order.Id, "pedido", clock.UtcNow, currentUser.IpAddress));
+        }
+
         await uow.SaveChangesAsync(cancellationToken);
 
         string? checkoutUrl = null;

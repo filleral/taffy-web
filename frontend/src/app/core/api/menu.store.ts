@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, computed, inject, signal, PLATFORM_ID } from '@angular/core';
 import { ApiService } from './api.service';
 import { Menu, Product } from './models';
 import { CartService } from '../cart/cart.service';
@@ -13,12 +14,15 @@ export class MenuStore {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly menu = this._menu.asReadonly();
   readonly categories = computed(() => this._menu()?.categories ?? []);
   readonly featured = computed(() => this._menu()?.featured ?? []);
   readonly allProducts = computed<Product[]>(() => this.categories().flatMap((c) => c.products));
 
   load(force = false): void {
+    // En el pre-render no se llama a la API: precios y disponibilidad siempre frescos desde el navegador.
+    if (!this.isBrowser) return;
     if ((this._menu() && !force) || this.loading()) return;
     this.loading.set(true);
     this.error.set(null);

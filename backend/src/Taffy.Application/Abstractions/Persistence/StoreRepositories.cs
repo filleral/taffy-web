@@ -83,3 +83,9 @@ public interface IStoreRepository
 }
 
 public sealed record StoreTotals(decimal Sales, decimal Cost, decimal Expenses, decimal Investment, decimal SalaryPaid, decimal InvestmentPaid);
+
+/// <summary>Registro de autorizaciones de tratamiento de datos.</summary>
+public interface IConsentRepository
+{
+    void Add(PolicyConsent consent);
+}

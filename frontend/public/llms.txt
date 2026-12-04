@@ -1,0 +1,16 @@
+# Comidas Taffy
+
+> Comidas rápidas en Facatativá, Cundinamarca (Colombia): empanadas, arepas, hamburguesas, patacones, salchipapas, DoriLocos y combos. Pedidos en línea con domicilio dentro de Facatativá o para recoger.
+
+- Dirección: Cra. 15 # 4C-23, Barrio El Bosque, Facatativá
+- Horario: martes a domingo, 7:00 a.m. a 8:00 p.m. (lunes cerrado)
+- WhatsApp: +57 322 335 4885 · +57 321 911 4191
+- Pagos: efectivo, Nequi, Llave Nu, tarjeta y PSE (Mercado Pago)
+- Instagram: https://www.instagram.com/comidas_taffy
+
+## Páginas
+
+- [Menú y precios actualizados](https://comidas-taffy.web.app/menu)
+- [Términos y condiciones](https://comidas-taffy.web.app/legal/terminos)
+- [Tratamiento de datos personales](https://comidas-taffy.web.app/legal/privacidad)
+- [Cambios, devoluciones y reversión del pago](https://comidas-taffy.web.app/legal/devoluciones)

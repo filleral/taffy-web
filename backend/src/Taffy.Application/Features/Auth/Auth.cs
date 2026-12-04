@@ -41,7 +41,7 @@ internal sealed class SessionIssuer(ITokenService tokens, IClock clock)
 
 // ---------- Registro ----------
 
-public sealed record RegisterCommand(string FullName, string Email, string? Phone, string Password) : ICommand<AuthResult>;
+public sealed record RegisterCommand(string FullName, string Email, string? Phone, string Password, bool AcceptedPolicies = false) : ICommand<AuthResult>;
 
 internal sealed class RegisterValidator : IValidator<RegisterCommand>
 {
@@ -49,7 +49,14 @@ internal sealed class RegisterValidator : IValidator<RegisterCommand>
         Rules.Required(r.FullName, "fullName", 120)
             .Concat(Rules.Email(r.Email))
             .Concat(Rules.Phone(r.Phone))
-            .Concat(Rules.Password(r.Password, r.Email));
+            .Concat(Rules.Password(r.Password, r.Email))
+            .Concat(r.AcceptedPolicies ? [] : [ConsentErrors.Required]);
+}
+
+public static class ConsentErrors
+{
+    public static readonly Error Required = Error.Validation("acceptedPolicies",
+        "Para continuar debes aceptar los términos y la política de tratamiento de datos.");
 }
 
 internal sealed class RegisterHandler(
@@ -57,6 +64,8 @@ internal sealed class RegisterHandler(
     IPasswordHasher hasher,
     ICurrentUser currentUser,
     SessionIssuer sessions,
+    IConsentRepository consents,
+    IClock clock,
     IUnitOfWork uow) : IRequestHandler<RegisterCommand, AuthResult>
 {
     public async Task<Result<AuthResult>> Handle(RegisterCommand request, CancellationToken cancellationToken)
@@ -70,6 +79,7 @@ internal sealed class RegisterHandler(
         // Todo registro público es Cliente. Los admins solo se crean por seed o por otro admin.
         var user = new User(request.FullName, email, request.Phone, hasher.Hash(request.Password), UserRole.Customer);
         users.Add(user);
+        consents.Add(new PolicyConsent(email, user.Id, null, "registro", clock.UtcNow, currentUser.IpAddress));
 
         var result = sessions.Issue(user, currentUser.IpAddress);
         await uow.SaveChangesAsync(cancellationToken);

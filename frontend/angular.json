@@ -36,7 +36,9 @@
               "@fontsource/jetbrains-mono/latin-400.css",
               "@fontsource/jetbrains-mono/latin-700.css",
               "src/styles.scss"
-            ]
+            ],
+            "server": "src/main.server.ts",
+            "outputMode": "static"
           },
           "configurations": {
             "production": {
