@@ -119,7 +119,7 @@ dotnet ef migrations add Initial -p src/Taffy.Infrastructure -s src/Taffy.Api -o
 dotnet run --project src/Taffy.Api
 ```
 
-Al arrancar, la API aplica las migraciones, carga el menú (45 productos de la Caja TAFFY) y crea el admin inicial.
+Al arrancar, la API aplica las migraciones, carga el menú (31 productos del menú impreso) y crea el admin inicial.
 OpenAPI en desarrollo: `https://localhost:7080/openapi/v1.json`.
 
 ### Frontend
