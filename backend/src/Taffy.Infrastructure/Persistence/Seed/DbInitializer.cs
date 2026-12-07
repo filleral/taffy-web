@@ -16,6 +16,12 @@ public sealed class SeedOptions
     public string? AdminEmail { get; init; }
     public string? AdminPassword { get; init; }
     public string AdminName { get; init; } = "Administrador Taffy";
+
+    /// <summary>
+    /// true = al arrancar, si el admin ya existe, le pone la contraseña de AdminPassword, lo deja como Admin,
+    /// lo desbloquea y cierra sus sesiones. Úsalo una vez (Seed__ResetAdminPassword) y luego quítalo.
+    /// </summary>
+    public bool ResetAdminPassword { get; init; }
 }
 
 public sealed class DbInitializer(
@@ -92,8 +98,24 @@ public sealed class DbInitializer(
         }
 
         var email = User.NormalizeEmail(options.AdminEmail);
-        if (await db.Users.AnyAsync(u => u.Email == email, ct))
+        var existing = await db.Users.Include(u => u.RefreshTokens).FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (existing is not null)
         {
+            if (!options.ResetAdminPassword)
+            {
+                logger.LogInformation(
+                    "El admin {Email} ya existe: su contraseña NO se cambia. Para restablecerla usa Seed__ResetAdminPassword=true.", email);
+                return;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            existing.ChangePassword(hasher.Hash(options.AdminPassword));
+            existing.ChangeRole(UserRole.Admin);
+            existing.Activate();
+            existing.RegisterSuccessfulLogin(now); // limpia intentos fallidos y bloqueo
+            existing.RevokeAllTokens(now, "admin-password-reset");
+            await db.SaveChangesAsync(ct);
+            logger.LogWarning("Contraseña del admin {Email} restablecida desde la configuración. Quita Seed__ResetAdminPassword.", email);
             return;
         }
 
