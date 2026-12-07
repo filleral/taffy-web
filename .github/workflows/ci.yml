@@ -197,10 +197,10 @@ jobs:
           pkill -f Taffy.Api || true; sleep 2
           PGPASSWORD=postgres psql -h localhost -U postgres -d taffy -c 'DROP TABLE "ShoppingItems";'
           # Además prueba el restablecimiento de la contraseña del admin desde la configuración.
-          Seed__ResetAdminPassword=true Seed__AdminPassword=Pandebono-Arepa-2026 nohup dotnet run --project src/Taffy.Api -c Release --no-build --no-launch-profile > api2.log 2>&1 &
+          Seed__ResetAdminPassword=true Seed__AdminPassword=Pandebono-Arepa-2026 nohup dotnet run --project src/Taffy.Api -c Release --no-build --no-launch-profile > api2.log 2>&1 &  # gitleaks:allow (contraseña de prueba de CI)
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5080/health && break; sleep 2; done
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:5080/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Empanada-2026-Faca"}')" = "401"
-          TOKEN=$(curl -sf -X POST http://127.0.0.1:5080/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Pandebono-Arepa-2026"}' | jq -r '.accessToken')
+          TOKEN=$(curl -sf -X POST http://127.0.0.1:5080/api/auth/admin/login -H 'Content-Type: application/json' -d '{"email":"admin@taffy.test","password":"Pandebono-Arepa-2026"}' | jq -r '.accessToken')  # gitleaks:allow
           curl -sf http://127.0.0.1:5080/api/admin/store/shopping -H "Authorization: Bearer $TOKEN" | jq -e '.items | length == 0'
           test "$(PGPASSWORD=postgres psql -h localhost -U postgres -d taffy -tAc 'SELECT COUNT(*) FROM "PolicyConsents"')" -ge 1
           echo "OK: SchemaSync"
